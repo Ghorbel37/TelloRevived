@@ -17,6 +17,7 @@ from tello_revived.hud import MONO, UNITS, HudDrawing
 from tello_revived.i18n import t
 from tello_revived.labels import key_label
 from tello_revived.menu import Menu
+from tello_revived.missions import MissionActions
 from tello_revived.sounds import Sounds
 from tello_revived import VERSION, desktop, firewall, folder_picker, i18n, updates, wifi
 from tello_revived.paths import ICON_PATH, MEDIA_DIR
@@ -31,7 +32,7 @@ FLIP_DIRS = {"up": "f", "down": "b", "left": "l", "right": "r"}
 MOVE_FLIPS = {"forward": "f", "back": "b", "left": "l", "right": "r"}
 
 
-class App(FlightActions, HudDrawing):
+class App(FlightActions, MissionActions, HudDrawing):
     """The running app. Flying actions live in flight.py and drawing in hud.py; both are mixed in here."""
 
     def __init__(self):
@@ -59,6 +60,8 @@ class App(FlightActions, HudDrawing):
         self.auto_landed = False
         self.takeoff_until = 0.0
         self.flip_until = 0.0
+        self.throw_until = 0.0  # waiting to be thrown until then
+        self.mission_stopped = False
         self.quit_after_land = False
         self.held_scans = set()
         self.taking_off = False  # takeoff sent, no answer yet
@@ -364,7 +367,7 @@ class App(FlightActions, HudDrawing):
             return self.flip(FLIP_DIRS[b])
         actions = {"takeoff": self.takeoff, "land": self.land, "speed": self.cycle_speed,
                    "photo": self.photo, "record": self.toggle_record, "menu": self.toggle_help,
-                   "camera": self.switch_camera}
+                   "camera": self.switch_camera, "throw": self.throw_and_go}
         for action, fn in actions.items():
             if pad[action] == b:
                 fn()
@@ -400,7 +403,7 @@ class App(FlightActions, HudDrawing):
                    "speed_slow": lambda: self.cycle_speed(0), "speed_normal": lambda: self.cycle_speed(1),
                    "speed_fast": lambda: self.cycle_speed(2), "photo": self.photo,
                    "record": self.toggle_record, "help": self.toggle_help, "settings": self.toggle_settings,
-                   "fullscreen": self.toggle_fullscreen, "camera": self.switch_camera}
+                   "fullscreen": self.toggle_fullscreen, "camera": self.switch_camera, "throw": self.throw_and_go}
         for action, fn in actions.items():
             if keys[action] == sc:
                 fn()
@@ -459,6 +462,10 @@ class App(FlightActions, HudDrawing):
         if pause_for_landing and not idle:
             self.landing = False
             self.tello.log(t("Landing cancelled by stick input"))
+        if self.mission and not idle:
+            self.stop_mission(t("stick moved"))
+        if idle and self.mission_moving:
+            return  # rc would cut the mission's move short
         if idle and (pause_for_landing or now < self.takeoff_until or now < self.flip_until):
             return  # don't let rc interrupt takeoff / landing / a flip
         if self.tello.connected:

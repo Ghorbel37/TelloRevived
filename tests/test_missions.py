@@ -1,0 +1,116 @@
+"""Missions from text files, and throw & go."""
+
+import pytest
+from conftest import connect, messages, wait_until
+
+from tello_revived import missions
+from tello_revived.drone import THROW_AND_GO
+
+
+def commands(text):
+    return [step.command for step in missions.parse(text) if step.command]
+
+
+def fly(app):
+    connect(app)
+    app.fake.state.update(h=100, tof=100)
+    assert wait_until(app, lambda: app.tello.flying)
+
+
+def write_mission(name, text):
+    missions.MISSIONS_DIR.mkdir(parents=True, exist_ok=True)
+    path = missions.MISSIONS_DIR / f"{name}.txt"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_steps_become_tello_commands_split_to_what_it_accepts():
+    text = """# comments and blank lines are fine
+
+    forward 12        # more than 5 m: split into equal pieces
+    turn left 450
+    up 0,5
+    speed 0.3
+    """
+    assert commands(text) == ["forward 400", "forward 400", "forward 400", "ccw 360", "ccw 90", "up 50", "speed 30"]
+    kinds = [step.kind for step in missions.parse("photo\nwait 2\nland")]
+    assert kinds == ["photo", "wait", "land"]
+
+
+@pytest.mark.parametrize("text, problem", [
+    ("forward 0.1", "Line 1: 0.1 is outside 0.2 to 50 m"),
+    ("\njump 3", "Line 2: don't know 'jump 3'"),
+    ("turn right lots", "Line 1: 'lots' isn't a number"),
+    ("# nothing", "No steps in it"),
+])
+def test_mistakes_say_which_line(text, problem):
+    with pytest.raises(missions.MissionError, match=problem):
+        missions.parse(text)
+
+
+def test_mission_flies_each_step_after_the_last_is_done(app):
+    fly(app)
+    app.start_mission(write_mission("route", "forward 1\nturn right 90\nwait 0.3\nback 1"))
+    assert wait_until(app, lambda: "Mission route done" in messages(app), timeout=10)
+    sent = [c for c in app.fake.received if c.split()[0] in ("forward", "cw", "back")]
+    assert sent == ["forward 100", "cw 90", "back 100"]
+    assert not app.mission
+
+
+def test_mission_needs_the_drone_in_the_air(app):
+    connect(app)
+    app.start_mission(write_mission("route", "forward 1"))
+    assert messages(app)[-1] == "Take off first, then start the mission"
+    assert not app.mission
+
+
+def test_moving_a_stick_stops_the_mission_and_the_drone(app):
+    app.fake.handlers["forward"] = lambda fake, addr: fake.reply_later(addr, "ok", 3.0)  # a long move
+    fly(app)
+    app.start_mission(write_mission("route", "forward 3\nturn right 90"))
+    assert wait_until(app, lambda: app.mission_moving)
+    rc_before = len(app.fake.rc)
+    wait_until(app, lambda: False, timeout=0.5)
+    assert len(app.fake.rc) == rc_before  # no rc while it moves: it would cut the move short
+    app.held_scans.add(app.settings["keys"]["forward"])
+    assert wait_until(app, lambda: "Mission stopped: stick moved" in messages(app))
+    app.held_scans.clear()
+    assert wait_until(app, lambda: "stop" in app.fake.received)  # hover now
+    assert wait_until(app, lambda: not app.mission, timeout=5)
+    assert "cw 90" not in app.fake.received
+
+
+def test_a_refused_step_ends_the_mission_with_the_reason(app):
+    app.fake.handlers["up"] = lambda fake, addr: "error Out of range"
+    fly(app)
+    app.start_mission(write_mission("route", "forward 1\nup 2\nforward 1"))
+    assert wait_until(app, lambda: any("Mission stopped at step 2 (up 2 m): error Out of range" in m
+                                       for m in messages(app)), timeout=10)
+    assert app.fake.received.count("forward 100") == 1
+
+
+def test_missions_page_lists_files_and_their_problems(app):
+    app.menu.open("Missions")
+    assert "square  (13 steps)" in [row.label for row in app.menu.rows()]  # the example, for an empty folder
+    write_mission("broken", "forward lots")
+    app.menu._missions = (0.0, [])  # read the folder again now
+    labels = [row.label for row in app.menu.rows()]
+    assert "square  (13 steps)" in labels
+    assert "broken  (can't fly: see hint)" in labels
+
+
+def test_throw_and_go_sends_the_app_packet_and_notices_the_flight(app):
+    connect(app)
+    app.throw_and_go()
+    assert wait_until(app, lambda: THROW_AND_GO in app.fake.binary)
+    assert wait_until(app, lambda: any(m.startswith("Throw the drone within 5 s") for m in messages(app)))
+    app.fake.state.update(h=100, tof=100)  # thrown: it flies
+    assert wait_until(app, lambda: messages(app)[-1] == "Flying")
+
+
+def test_robomaster_tt_uses_throwfly(app):
+    app.settings["drone"]["model"] = "tt"
+    connect(app)
+    app.throw_and_go()
+    assert wait_until(app, lambda: "throwfly" in app.fake.received)
+    assert not app.fake.binary

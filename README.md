@@ -40,6 +40,8 @@ Nothing needs installing. A few notes the first time:
 - **Minutes of flight left** in the top bar, measured from how fast your battery is dropping.
 - **Flight logs and graphs:** see each flight's height, battery and speed, and how your battery is ageing.
 - **Landing help** and **battery saving**: video only while flying, and auto-land at a battery level you choose.
+- **Missions:** short routes from a text file (forward 1 m, turn 90°, photo...) that the drone flies by itself.
+- **Throw & go:** toss the drone to launch it (experimental on the Tello and EDU).
 - **English, French, Spanish and German**, following your computer's language. [Adding another](docs/translations.md) takes one text file.
 
 ## Controls

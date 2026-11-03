@@ -9,6 +9,7 @@ import pygame
 
 from tello_revived import REPO_URL, VERSION, desktop
 from tello_revived import flights as flights_module
+from tello_revived import missions
 from tello_revived.i18n import N_, languages, t
 from tello_revived.labels import key_label, pad_label
 from tello_revived.paths import MEDIA_DIR
@@ -16,7 +17,7 @@ from tello_revived.settings import DRONE_MODELS, KEY_ACTIONS, PAD_ACTIONS, help_
 
 STREAM_KEYS = ("resolution", "stream_fps", "bitrate")  # SDK 3.0 only
 TABS = [N_("Help"), N_("Keyboard"), N_("Gamepad"), N_("HUD"), N_("Flight"), N_("Video & Power"),
-        N_("Flights"), N_("About")]
+        N_("Flights"), N_("Missions"), N_("About")]
 
 ACCENT = (120, 190, 255)
 YELLOW = (240, 200, 60)
@@ -31,6 +32,7 @@ _MOVE = {"forward": N_("Flies forward"), "back": N_("Flies backward"), "left": N
          "right": N_("Slides right without turning"), "up": N_("Climbs"), "down": N_("Descends"),
          "turn_left": N_("Turns left on the spot"), "turn_right": N_("Turns right on the spot")}
 _ACTIONS = {"precision": N_("Hold for slow, fine moves"), "takeoff": N_("Takes off and hovers"),
+            "throw": N_("Starts the motors: toss the drone within 5 s and it flies"),
             "land": N_("Lands where it is"), "emergency": N_("Cuts the motors at once - the drone falls"),
             "photo": N_("Saves the current frame to the media folder"), "record": N_("Starts or stops a video"),
             "speed": N_("Cycles slow / normal / fast"), "speed_slow": N_("Switches to slow speed"),
@@ -89,6 +91,7 @@ class Menu:
         self.capture = None  # ("key" | "pad", action) while waiting for a new binding
         self.graph = None  # the Flight shown as a graph on the Flights page
         self.pending_delete = None  # a flight log waiting for the second Del / Square
+        self._missions = (0.0, [])  # (when read, mission_list())
         self.device = "keyboard"
         self.tab_rects = []
         self.row_rects = []
@@ -105,6 +108,8 @@ class Menu:
             return self.about_rows()
         if name == "Flights":
             return self.flight_rows()
+        if name == "Missions":
+            return self.mission_rows()
         if name == "Keyboard":
             return [Row("key", label, "keys", a) for a, label in KEY_ACTIONS] + [reset("keys", N_("Reset keyboard to defaults"))]
         if name == "Gamepad":
@@ -192,6 +197,46 @@ class Menu:
             row.flight = f
             rows.append(row)
         return rows
+
+    def mission_list(self):
+        """[(path, steps or the problem)] for the missions folder, read again at most once a second."""
+        now = time.monotonic()
+        if now - self._missions[0] > 1.0:
+            found = []
+            for path in missions.mission_files():
+                try:
+                    found.append((path, missions.load(path)))
+                except missions.MissionError as e:
+                    found.append((path, str(e)))
+            self._missions = (now, found)
+        return self._missions[1]
+
+    def mission_rows(self):
+        """Missions in the folder: running one closes the menu; a running one can be stopped here."""
+        app = self.app
+        rows = []
+        if app.mission:
+            rows += [Row("info", app.mission_status()),
+                     Row("button", N_("Stop the mission"), fn=lambda: app.stop_mission(t("stopped from the menu")),
+                         hint=N_("The drone hovers where it is"))]
+        else:
+            rows.append(Row("info", N_("Take off, then pick a mission. Moving a stick stops it.")))
+        for path, steps in self.mission_list():
+            if isinstance(steps, str):  # a problem in the file
+                rows.append(Row("button", t("{name}  (can't fly: see hint)", name=path.stem),
+                                fn=lambda p=path: self.run_mission(p), hint=steps))
+            else:
+                preview = ", ".join(step.label for step in steps[:4]) + (", ..." if len(steps) > 4 else "")
+                rows.append(Row("button", t("{name}  ({count} steps)", name=path.stem, count=len(steps)),
+                                fn=lambda p=path: self.run_mission(p), hint=preview))
+        rows.append(Row("button", N_("Open the missions folder"), fn=lambda: webbrowser.open(missions.MISSIONS_DIR.as_uri()),
+                        hint=N_("Add or edit missions: one .txt file each, see square.txt")))
+        return rows
+
+    def run_mission(self, path):
+        self.app.start_mission(path)
+        if self.app.mission:
+            self.close()  # watch it fly
 
     def show_graph(self, flight):
         self.graph = flight

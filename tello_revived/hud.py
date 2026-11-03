@@ -126,6 +126,8 @@ class HudDrawing:
 
         if bar and drone.connected and not drone.flying and not self.landing:
             self.draw_takeoff_hint()
+        if status := self.mission_status():
+            self.text(status, (sw // 2, sh // 2 + 110), (240, 200, 60), self.font, "center")
 
         if hud["messages"]:
             y = sh - 30 - bar
@@ -188,6 +190,11 @@ class HudDrawing:
             items.append(("!", t("needs > 50% battery") if bat > 50 else
                           t("battery {battery}% - too low to flip", battery=f"{bat:.0f}"), red))
             mode = (t("FLIP"), amber)
+        elif self.mission:
+            stick = t("Any stick") if on_pad else t("Any move key")
+            items = [(stick, t("Stop mission"), amber), (b("land"), t("Land"), None),
+                     (emergency, t("EMERGENCY stop"), red)]
+            mode = (t("MISSION"), amber)
         elif drone.flying or self.taking_off:
             items = []
             if self.landing or self.land_failed:
@@ -202,7 +209,8 @@ class HudDrawing:
             mode = ((t("LANDING"), amber) if self.landing else (t("TAKING OFF"), amber) if not drone.flying
                     else (t("FLYING"), (90, 220, 120)))
         elif drone.connected:
-            items = [(b("takeoff"), t("Take off"), None), *self.camera_items(b)] + help_items
+            items = [(b("takeoff"), t("Take off"), None), (b("throw"), t("Throw & go"), None),
+                     *self.camera_items(b)] + help_items
             mode = (t("READY"), (120, 190, 255))
         elif drone.blocked:
             allow = ("Square" if on_pad else "F") if firewall.can_allow() else None

@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 media/
+missions/
 config.json
 build/
 dist/

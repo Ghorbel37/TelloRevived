@@ -14,13 +14,14 @@ import numpy as np
 import pygame
 from pygame._sdl2 import controller as sdl_controller
 
-from tello_revived import drone, i18n, settings
+from tello_revived import drone, i18n, missions, settings
 from tello_revived.app import App
 
 ROOT = Path(__file__).resolve().parent.parent
 language, out = (sys.argv[1], Path(sys.argv[2])) if len(sys.argv) > 2 else ("en", ROOT / "docs" / "screenshots")
 out.mkdir(parents=True, exist_ok=True)
 settings.Settings.__init__.__defaults__ = (Path(tempfile.mkdtemp()) / "config.json",)  # leave yours alone
+missions.MISSIONS_DIR = Path(tempfile.mkdtemp()) / "missions"
 drone.CMD_PORT, drone.STATE_PORT = 18889, 18890  # don't clash with a running app
 
 
@@ -93,7 +94,7 @@ def keyboard():
     app.last_input = "keys"
 shot("flight_keyboard", keyboard)
 app.last_input = "pad"
-for tab in ("Help", "Keyboard", "Gamepad", "Flight", "Video & Power") + (("HUD", "About") if language != "en" else ()):
+for tab in ("Help", "Keyboard", "Gamepad", "Flight", "Video & Power") + (("HUD", "Missions", "About") if language != "en" else ()):
     app.menu.open(tab)
     if tab == "Keyboard":
         app.menu.sel = 10
