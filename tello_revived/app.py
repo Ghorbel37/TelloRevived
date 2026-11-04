@@ -102,6 +102,7 @@ class App(FlightActions, MissionActions, HudDrawing):
             self.check_for_updates()
         self.last_input = "touch" if ANDROID else "pad"  # which device the button guide shows
         self.touch = TouchControls(self)
+        self.draw_stats = [0, 0.0, time.monotonic()]  # frames, seconds drawing, since (Android log)
         self.frame_surface = None  # the video frame on screen (already scaled to the window)
         self.shown_frame_id = -1
         self.font = pygame.font.SysFont(MONO, 18, bold=True)
@@ -111,6 +112,12 @@ class App(FlightActions, MissionActions, HudDrawing):
         self.media_dir().mkdir(parents=True, exist_ok=True)
 
     # ---- camera and display ------------------------------------------------
+
+    def app_fps(self):
+        """Frames a second to draw. A phone draws at most 30, like the drone's video: drawing faster
+        (14 ms a frame on a Pixel 8 Pro) left the video thread too little time, and the video lagged."""
+        fps = self.settings["power"]["app_fps"]
+        return min(fps, 30) if ANDROID else fps
 
     @staticmethod
     def phone_window(current=None):
@@ -543,7 +550,7 @@ class App(FlightActions, MissionActions, HudDrawing):
                         self.on_pad_button(button)
             if not self.update(draw=not minimized):  # nothing to see when minimised: save power
                 running = False
-            clock.tick(RC_HZ if minimized else self.settings["power"]["app_fps"])
+            clock.tick(RC_HZ if minimized else self.app_fps())
         self.shutdown()
 
     def update(self, draw=True):
@@ -568,8 +575,17 @@ class App(FlightActions, MissionActions, HudDrawing):
         self.read_sticks()
         self.send_rc()
         if draw:
+            start = time.monotonic()
             self.draw_hud(self.draw_video())
             pygame.display.flip()
+            if ANDROID:  # drawing time in the phone's log, next to the video's (video.py)
+                now = time.monotonic()
+                self.draw_stats[0] += 1
+                self.draw_stats[1] += now - start
+                if now - self.draw_stats[2] > 5:
+                    frames, spent, since = self.draw_stats
+                    print(f"draw: {frames / (now - since):.0f} fps, {spent / frames * 1000:.1f} ms a frame")
+                    self.draw_stats = [0, 0.0, now]
         return True
 
     def shutdown(self):
