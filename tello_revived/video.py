@@ -14,6 +14,9 @@ from tello_revived.paths import ANDROID
 
 VIDEO_URL = "udp://0.0.0.0:11111?overrun_nonfatal=1&fifo_size=5000000"
 BEHIND = 0.003  # s: a packet waiting less than this after the last one was done means we're behind
+# Android's hardware decoder through FFmpeg: off for now. On a Pixel 8 Pro the first decode call never
+# returned (no frame, no error, no MediaCodec activity in the log), so the video froze.
+HARDWARE_DECODING = False
 
 
 class Video:
@@ -77,7 +80,7 @@ class Video:
         hardware = None
         if ANDROID:
             self._use_fast_cores()
-            hardware = self._hardware_decoder()
+            hardware = self._hardware_decoder() if HARDWARE_DECODING else None
         while self.running:
             try:
                 container = av.open(VIDEO_URL, format="h264", timeout=(3.0, 3.0),
