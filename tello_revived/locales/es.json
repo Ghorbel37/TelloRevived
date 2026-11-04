@@ -406,5 +406,11 @@
   "Mission {name}: {problem}": "Misión {name}: {problem}",
   "Mission {name} done": "Misión {name} terminada",
   "Mission stopped: the drone isn't flying": "Misión parada: el dron no está volando",
-  "Mission stopped at step {step} ({what}): {reply}": "Misión parada en el paso {step} ({what}): {reply}"
+  "Mission stopped at step {step} ({what}): {reply}": "Misión parada en el paso {step} ({what}): {reply}",
+  "Tap {button} for controls": "Toca {button} para ver los controles",
+  "Tap {button} to take off": "Toca {button} para despegar",
+  "Menu": "Menú",
+  "Speed": "Velocidad",
+  "hold": "mantener",
+  "STOP": "PARAR"
 }

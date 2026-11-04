@@ -129,7 +129,8 @@ class HudDrawing:
                 self.text(label, (sw - 10, 42), (160, 160, 160), self.font_small, "topright")
 
         bar = BAR_H if hud["hint_bar"] and not self.menu.is_open else 0
-        if hud["sticks"]:
+        touch = self.input_device() == "touch"
+        if hud["sticks"] and not touch:  # with touch, the sticks are drawn where the fingers are
             self.draw_stick((70, sh - 70 - bar), *self.stick_pair("left"))
             self.draw_stick((sw - 70, sh - 70 - bar), *self.stick_pair("right"))
 
@@ -151,6 +152,9 @@ class HudDrawing:
         if self.land_failed and drone.flying:
             self.draw_land_failed()
 
+        if touch and not self.menu.is_open and not self.update_question_open():
+            self.touch.draw()
+
         if self.menu.is_open:
             self.menu.draw()
         elif bar:
@@ -161,7 +165,9 @@ class HudDrawing:
             self.draw_update_question()
 
     def input_device(self):
-        """'pad' or 'keys': whichever was used last (the guide shows its buttons)."""
+        """'pad', 'keys' or 'touch': whichever was used last (the guide shows its buttons)."""
+        if self.last_input == "touch":
+            return "touch"
         return "pad" if self.pad.name and self.last_input == "pad" else "keys"
 
     def flip_held(self):
@@ -230,6 +236,8 @@ class HudDrawing:
             if self.drone_networks:
                 items.insert(0, ("Square" if on_pad else "C", t("Connect to {network}", network=self.drone_networks[0]), None))
             mode = (t("OFFLINE"), (150, 150, 150))
+        if self.input_device() == "touch":
+            return mode, []  # the buttons are on screen themselves
         return mode, [(btn, what, col) for btn, what, col in items if btn and btn != "-"]
 
     def camera_items(self, b):
@@ -266,8 +274,12 @@ class HudDrawing:
 
     def draw_takeoff_hint(self):
         sw, sh = self.screen.get_size()
-        on_pad = self.input_device() == "pad"
-        btn = pad_label(self.settings["pad"]["takeoff"]) if on_pad else key_label(self.settings["keys"]["takeoff"])
+        device = self.input_device()
+        if device == "touch":
+            btn, hint = t("Take off"), N_("Tap {button} to take off")  # the on-screen button
+        else:
+            btn = pad_label(self.settings["pad"]["takeoff"]) if device == "pad" else key_label(self.settings["keys"]["takeoff"])
+            hint = N_("Press {button} to take off")
         if btn == "-":
             return
         if self.taking_off:
@@ -278,7 +290,7 @@ class HudDrawing:
             self.text(problem[0].upper() + problem[1:], (sw // 2, rect.bottom + 6), (235, 235, 235),
                       self.font_small, "midtop")
             return
-        rect = self.text(t("Press {button} to take off", button=btn), (sw // 2, sh // 2 + 110), (120, 255, 160),
+        rect = self.text(t(hint, button=btn), (sw // 2, sh // 2 + 110), (120, 255, 160),
                          self.font_big, "center")
         if warning := self.heat_warning():
             self.text(warning[0].upper() + warning[1:], (sw // 2, rect.bottom + 6), (240, 200, 60),
@@ -308,7 +320,9 @@ class HudDrawing:
         if self.wifi_status:
             self.text(self.wifi_status, (sw // 2, y), (240, 200, 60), self.font_small, "midtop")
             y += 24
-        self.text(t("Press {keys} for controls", keys=self.help_keys()), (sw // 2, y), (160, 160, 160), self.font_small, "midtop")
+        hint = (t("Tap {button} for controls", button=t("Menu")) if self.input_device() == "touch"
+                else t("Press {keys} for controls", keys=self.help_keys()))
+        self.text(hint, (sw // 2, y), (160, 160, 160), self.font_small, "midtop")
 
     def draw_update_question(self):
         """First run: a full-screen question that has to be answered (never shown while flying)."""
@@ -319,9 +333,10 @@ class HudDrawing:
         for i, line in enumerate((t("Tello Revived can ask GitHub for the latest version each time it starts."),
                                   t("Nothing else is sent. You can change this later in Settings > About."))):
             self.text(line, (sw // 2, cy - 40 + 24 * i), (190, 190, 190), self.font_small, "center")
-        on_pad = self.input_device() == "pad"
-        buttons = [("yes", self.font_big.render(f"{t('Yes')} ({'Cross' if on_pad else 'Y'})", True, (15, 18, 24))),
-                   ("no", self.font_big.render(f"{t('No')} ({'Circle' if on_pad else 'N'})", True, (15, 18, 24)))]
+        device = self.input_device()
+        keys = {"pad": (" (Cross)", " (Circle)"), "keys": (" (Y)", " (N)")}.get(device, ("", ""))  # touch: tap
+        buttons = [("yes", self.font_big.render(t("Yes") + keys[0], True, (15, 18, 24))),
+                   ("no", self.font_big.render(t("No") + keys[1], True, (15, 18, 24)))]
         gap, pad = 40, (32, 16)
         x = sw // 2 - (sum(img.get_width() + pad[0] for _, img in buttons) + gap) // 2
         for answer, img in buttons:

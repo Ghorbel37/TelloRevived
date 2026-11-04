@@ -19,6 +19,7 @@ from tello_revived.labels import key_label
 from tello_revived.menu import Menu
 from tello_revived.missions import MissionActions
 from tello_revived.sounds import Sounds
+from tello_revived.touch import TouchControls
 from tello_revived import VERSION, desktop, firewall, folder_picker, i18n, updates, wifi
 from tello_revived.paths import ANDROID, ICON_PATH, MEDIA_DIR
 from tello_revived.settings import SPEED_NAMES, Settings
@@ -42,8 +43,8 @@ class App(FlightActions, MissionActions, HudDrawing):
         except (pygame.error, FileNotFoundError):
             pass
         self.windowed_size = (960, 720)
-        if ANDROID:  # the whole screen, at its own size (the window is resized as the phone turns)
-            self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+        if ANDROID:
+            self.screen = self.phone_window()
         else:
             self.screen = pygame.display.set_mode(self.windowed_size, pygame.RESIZABLE)
         self.fullscreen = ANDROID
@@ -98,15 +99,27 @@ class App(FlightActions, MissionActions, HudDrawing):
         self.update_buttons = {}  # "yes"/"no" -> where the question's buttons are drawn
         if self.settings["app"]["check_updates"]:
             self.check_for_updates()
-        self.last_input = "pad"  # which device the button guide shows
+        self.last_input = "touch" if ANDROID else "pad"  # which device the button guide shows
+        self.touch = TouchControls(self)
         self.frame_surface = None  # the video frame on screen (already scaled to the window)
         self.shown_frame_id = -1
         self.font = pygame.font.SysFont(MONO, 18, bold=True)
         self.font_big = pygame.font.SysFont(MONO, 30, bold=True)
         self.font_small = pygame.font.SysFont(MONO, 15)
+        self.font_tiny = pygame.font.SysFont(MONO, 12)
         self.media_dir().mkdir(parents=True, exist_ok=True)
 
     # ---- camera and display ------------------------------------------------
+
+    @staticmethod
+    def phone_window(current=None):
+        """Android: the whole screen, in landscape, drawn at half its resolution and scaled up, so the
+        HUD (laid out for a computer screen) is readable on a phone. Keeps current if it fits."""
+        w, h = pygame.display.get_desktop_sizes()[0]
+        size = (max(w, h) // 2, min(w, h) // 2)
+        if current and current.get_size() == size:
+            return current
+        return pygame.display.set_mode(size, pygame.FULLSCREEN | pygame.SCALED)
 
     def cycle_speed(self, idx=None):
         self.speed_idx = (self.speed_idx + 1) % len(SPEED_NAMES) if idx is None else idx
@@ -425,10 +438,12 @@ class App(FlightActions, MissionActions, HudDrawing):
 
     def read_sticks(self):
         fl, keys, held = self.settings["flight"], self.settings["keys"], self.held_scans
-        lx, ly, rx, ry, l2, _ = (self.pad.axes() if fl["move_stick"] == "left"
-                                 else self._swapped(self.pad.axes()))
-        if max(abs(lx), abs(ly), abs(rx), abs(ry)) > 0.5:
+        pad = self.pad.axes()
+        if max(abs(v) for v in pad[:4]) > 0.5:
             self.last_input = "pad"
+        # the on-screen sticks act like the gamepad's: whichever is pushed further wins
+        axes = tuple(max(p, s, key=abs) for p, s in zip(pad[:4], self.touch.axes())) + pad[4:]
+        lx, ly, rx, ry, l2, _ = axes if fl["move_stick"] == "left" else self._swapped(axes)
         s = lambda v: shape(v, fl["deadzone"], fl["expo"])
         roll, pitch, throttle, yaw = s(lx), -s(ly), -s(ry), s(rx)
         # the arrow keys etc. drive the menu while it's open, so only the pad flies then
@@ -499,7 +514,10 @@ class App(FlightActions, MissionActions, HudDrawing):
                     self.held_scans.clear()
                 elif ANDROID and ev.type == pygame.WINDOWSIZECHANGED:
                     # turned or resized: the old surface points at the old buffer, so drawing on it crashes
-                    self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+                    self.screen = self.phone_window(self.screen)
+                elif ev.type in (pygame.FINGERDOWN, pygame.FINGERMOTION, pygame.FINGERUP):
+                    self.last_input = "touch"
+                    self.touch.handle(ev)
                 elif ev.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEWHEEL):
                     if self.menu.is_open:
                         self.menu.handle_mouse(ev)
@@ -543,6 +561,7 @@ class App(FlightActions, MissionActions, HudDrawing):
         self.flight_log.update(self)
         if self.video.recording and not self.tello.want_video():
             self.toggle_record()  # e.g. landed with video set to "only while flying"
+        self.touch.update()
         self.read_sticks()
         self.send_rc()
         if draw:
