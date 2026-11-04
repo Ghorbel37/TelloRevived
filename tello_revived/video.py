@@ -6,9 +6,12 @@ from collections import deque
 from fractions import Fraction
 
 import av
+
 from tello_revived.i18n import t
+from tello_revived.paths import ANDROID
 
 VIDEO_URL = "udp://0.0.0.0:11111?overrun_nonfatal=1&fifo_size=5000000"
+BEHIND = 0.003  # s: a packet waiting less than this after the last one was done means we're behind
 
 
 class Video:
@@ -45,18 +48,32 @@ class Video:
                 # (a thread per CPU core) wastes CPU and holds frames back, adding delay.
                 stream.codec_context.thread_count = 1
                 frame_times = deque(maxlen=30)
+                done = time.monotonic()
+                stats = {"frames": 0, "skipped": 0, "decode": 0.0, "convert": 0.0, "since": done}
                 for packet in container.demux(stream):
                     received = time.monotonic()
                     if not self.running:
                         break
+                    # it was already waiting: decoding and converting take longer than the drone's frame
+                    # rate, so catch up by not converting (or drawing) frames until we're on time again
+                    behind = received - done < BEHIND
                     with self.lock:
                         if self.rec_file and packet.size:
                             self.rec_file.write(bytes(packet))
                     try:
                         frames = packet.decode()
                     except Exception:
+                        done = time.monotonic()
                         continue  # corrupted packet (Wi-Fi loss) - next keyframe fixes it
+                    decoded = time.monotonic()
+                    stats["decode"] += decoded - received
                     for f in frames:
+                        stats["frames"] += 1
+                        if behind and decoded - self.frame_time < 0.25:  # still show one now and then
+                            stats["skipped"] += 1
+                            with self.lock:
+                                self.raw_frame = f  # photos get the newest frame anyway
+                            continue
                         # convert to RGB and scale to the window in one FFmpeg step, here rather
                         # than in the drawing loop
                         size = self.display_size or (f.width, f.height)
@@ -73,6 +90,14 @@ class Video:
                             self.native_size = (f.width, f.height)
                             self.frame_id += 1
                             self.frame_time = now
+                        stats["convert"] += now - decoded
+                    done = time.monotonic()
+                    if ANDROID and done - stats["since"] > 5:  # timings in the phone's log (adb logcat)
+                        n = max(1, stats["frames"])
+                        print(f"video: {stats['frames']} frames, decode {stats['decode'] / n * 1000:.1f} ms, "
+                              f"convert {stats['convert'] / max(1, n - stats['skipped']) * 1000:.1f} ms, "
+                              f"skipped {stats['skipped']}, {self.fps:.0f} fps shown")
+                        stats.update(frames=0, skipped=0, decode=0.0, convert=0.0, since=done)
             except Exception:
                 pass  # stream timed out / dropped; reopen
             finally:
