@@ -13,7 +13,29 @@ from tello_revived.i18n import t
 from tello_revived.paths import ANDROID
 
 VIDEO_URL = "udp://0.0.0.0:11111?overrun_nonfatal=1&fifo_size=5000000"
-BEHIND = 0.003  # s: a packet waiting less than this after the last one was done means we're behind
+BEHIND = 0.003  # s: a packet waiting less than this after the last one was done was already there
+FRAME_TIME = 1 / 30  # s between the drone's frames
+
+
+class CatchUp:
+    """Whether to skip converting (and drawing) a frame to catch up with the stream.
+
+    Only when it's needed: when decoding and converting take longer than the drone's frames on average,
+    or a backlog has built up. The Wi-Fi often delivers two or three frames at once, and skipping
+    every frame that was already waiting dropped far more frames than needed (a Pixel 8 Pro did 21 ms
+    a frame, well within 33, yet showed 15-27 fps)."""
+
+    def __init__(self):
+        self.work = 0.0  # seconds a packet takes, smoothed
+        self.waiting = 0  # packets in a row that were already there
+
+    def behind(self, received, done):
+        """received: when this packet came out of the demuxer; done: when the last one was finished."""
+        self.waiting = self.waiting + 1 if received - done < BEHIND else 0
+        return self.waiting > 0 and (self.work > 0.9 * FRAME_TIME or self.waiting >= 4)
+
+    def took(self, seconds):
+        self.work = 0.9 * self.work + 0.1 * seconds
 # Android's hardware decoder through FFmpeg: off for now. On a Pixel 8 Pro the first decode call never
 # returned (no frame, no error, no MediaCodec activity in the log), so the video froze.
 HARDWARE_DECODING = False
@@ -94,15 +116,14 @@ class Video:
                 # (a thread per CPU core) wastes CPU and holds frames back, adding delay.
                 stream.codec_context.thread_count = 1
                 frame_times = deque(maxlen=30)
+                catch_up = CatchUp()
                 done = time.monotonic()
                 stats = {"frames": 0, "skipped": 0, "decode": 0.0, "convert": 0.0, "since": done}
                 for packet in container.demux(stream):
                     received = time.monotonic()
                     if not self.running:
                         break
-                    # it was already waiting: decoding and converting take longer than the drone's frame
-                    # rate, so catch up by not converting (or drawing) frames until we're on time again
-                    behind = received - done < BEHIND
+                    behind = catch_up.behind(received, done)  # then don't convert (or draw) this one
                     with self.lock:
                         if self.rec_file and packet.size:
                             self.rec_file.write(bytes(packet))
@@ -147,6 +168,7 @@ class Video:
                         stats["convert"] += now - decoded
                         stats["format"] = f"{f.format.name} {f.width}x{f.height} -> {size}"
                     done = time.monotonic()
+                    catch_up.took(done - received)
                     if ANDROID and done - stats["since"] > 5:  # timings in the phone's log (adb logcat)
                         n = max(1, stats["frames"])
                         print(f"video: {stats['frames']} frames, decode {stats['decode'] / n * 1000:.1f} ms, "

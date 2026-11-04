@@ -26,7 +26,7 @@ from collections import deque
 import av
 
 from tello_revived import video
-from tello_revived.video import BEHIND, Video
+from tello_revived.video import CatchUp, Video
 
 SLOT = 1280 * 960 * 3  # bytes: room for one RGB frame (the Tello sends 960x720)
 CONVERT_THREADS = 4  # FFmpeg threads converting each frame to RGB
@@ -221,13 +221,14 @@ def _child(memory, cmds, msgs):
             stream.codec_context.thread_count = 1
             frame_times = deque(maxlen=30)
             fps = 0.0
+            catch_up = CatchUp()
             done = shown = time.monotonic()
             stats = {"frames": 0, "skipped": 0, "decode": 0.0, "convert": 0.0, "since": done}
             for packet in container.demux(stream):
                 received = time.monotonic()
                 if not commands():
                     return
-                behind = received - done < BEHIND  # see Video._loop
+                behind = catch_up.behind(received, done)
                 if state["rec"] and packet.size:
                     state["rec"].write(bytes(packet))
                 try:
@@ -260,6 +261,7 @@ def _child(memory, cmds, msgs):
                     slot = 1 - slot
                     stats["convert"] += shown - decoded
                 done = time.monotonic()
+                catch_up.took(done - received)
                 if done - stats["since"] > 5:  # in the phone's log, like Video._loop
                     n = max(1, stats["frames"])
                     print(f"video process: {stats['frames']} frames, decode {stats['decode'] / n * 1000:.1f} ms, "
