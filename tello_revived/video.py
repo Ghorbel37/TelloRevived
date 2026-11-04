@@ -1,9 +1,11 @@
 """Receiving, decoding and recording the drone's H.264 video stream."""
 
+import os
 import threading
 import time
 from collections import deque
 from fractions import Fraction
+from pathlib import Path
 
 import av
 
@@ -34,7 +36,48 @@ class Video:
         self.running = True
         threading.Thread(target=self._loop, daemon=True).start()
 
+    @staticmethod
+    def _use_fast_cores():
+        """Phones mix slow and fast CPU cores, and this thread was landing on the slow ones (decoding and
+        converting took 40 ms a frame, more than the 33 between the drone's frames). Keep it off them."""
+        cores = {}
+        for path in Path("/sys/devices/system/cpu").glob("cpu[0-9]*/cpufreq/cpuinfo_max_freq"):
+            try:
+                cores[int(path.parent.parent.name[3:])] = int(path.read_text())
+            except (OSError, ValueError):
+                pass
+        fast = {core for core, freq in cores.items() if freq > min(cores.values(), default=0)}
+        try:
+            if fast:
+                os.sched_setaffinity(0, fast)  # 0: this thread
+            print(f"video thread on cores {sorted(os.sched_getaffinity(0))} of {sorted(cores)}")
+        except (AttributeError, OSError) as e:
+            print(f"video thread: couldn't choose cores ({e})")
+
+    @staticmethod
+    def _hardware_decoder():
+        """Android: the phone's own H.264 decoder (MediaCodec, through FFmpeg), or None for software.
+        FFmpeg needs the app's Java VM for it, which PyAV doesn't hand over, so it's passed here."""
+        try:
+            import ctypes
+
+            vms, count = (ctypes.c_void_p * 1)(), ctypes.c_int()
+            ctypes.CDLL("libnativehelper.so").JNI_GetCreatedJavaVMs(vms, 1, ctypes.byref(count))
+            if not count.value:
+                raise OSError("no Java VM")
+            ctypes.CDLL("libavcodec.so").av_jni_set_java_vm(vms[0], None)
+            decoder = av.CodecContext.create("h264_mediacodec", "r")
+            print("video: hardware decoder (MediaCodec)")
+            return decoder
+        except Exception as e:
+            print(f"video: software decoder (no hardware one: {e})")
+            return None
+
     def _loop(self):
+        hardware = None
+        if ANDROID:
+            self._use_fast_cores()
+            hardware = self._hardware_decoder()
         while self.running:
             try:
                 container = av.open(VIDEO_URL, format="h264", timeout=(3.0, 3.0),
@@ -61,7 +104,15 @@ class Video:
                         if self.rec_file and packet.size:
                             self.rec_file.write(bytes(packet))
                     try:
-                        frames = packet.decode()
+                        if hardware:
+                            try:
+                                frames = hardware.decode(packet)
+                            except Exception as e:  # back to software; it picks up at the next keyframe
+                                print(f"video: hardware decoder failed ({e}), using software")
+                                hardware = None
+                                frames = packet.decode()
+                        else:
+                            frames = packet.decode()
                     except Exception:
                         done = time.monotonic()
                         continue  # corrupted packet (Wi-Fi loss) - next keyframe fixes it
@@ -91,12 +142,14 @@ class Video:
                             self.frame_id += 1
                             self.frame_time = now
                         stats["convert"] += now - decoded
+                        stats["format"] = f"{f.format.name} {f.width}x{f.height} -> {size}"
                     done = time.monotonic()
                     if ANDROID and done - stats["since"] > 5:  # timings in the phone's log (adb logcat)
                         n = max(1, stats["frames"])
                         print(f"video: {stats['frames']} frames, decode {stats['decode'] / n * 1000:.1f} ms, "
                               f"convert {stats['convert'] / max(1, n - stats['skipped']) * 1000:.1f} ms, "
-                              f"skipped {stats['skipped']}, {self.fps:.0f} fps shown")
+                              f"skipped {stats['skipped']}, {self.fps:.0f} fps shown, {stats.get('format')}, "
+                              f"{'hardware' if hardware else 'software'}")
                         stats.update(frames=0, skipped=0, decode=0.0, convert=0.0, since=done)
             except Exception:
                 pass  # stream timed out / dropped; reopen
