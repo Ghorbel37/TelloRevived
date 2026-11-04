@@ -12,8 +12,11 @@ tools/check_translations.py lists what's missing.
 import json
 import locale
 import os
+import subprocess
 import sys
 from pathlib import Path
+
+from tello_revived.paths import ANDROID
 
 LOCALES = Path(__file__).resolve().parent / "locales"
 
@@ -41,6 +44,14 @@ def system_language():
         buffer = ctypes.create_unicode_buffer(85)
         if ctypes.windll.kernel32.GetUserDefaultLocaleName(buffer, len(buffer)):
             code = buffer.value  # e.g. "fr-FR"
+    elif ANDROID:  # apps get no LANG there; the phone's language is a system property
+        for prop in ("persist.sys.locale", "ro.product.locale"):
+            try:
+                code = subprocess.run(["getprop", prop], capture_output=True, text=True, timeout=2).stdout.strip()
+            except (OSError, subprocess.SubprocessError):
+                code = None
+            if code:
+                break
     if not code:
         code = os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG")
     if not code:

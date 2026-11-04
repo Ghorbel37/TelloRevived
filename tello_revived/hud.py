@@ -236,13 +236,13 @@ class HudDrawing:
                      *self.camera_items(b)] + help_items
             mode = (t("READY"), (120, 190, 255))
         elif drone.blocked:
-            allow = ("Square" if on_pad else "F") if firewall.can_allow() else None
+            allow = (pad_label("square") if on_pad else "F") if firewall.can_allow() else None
             items = [(allow, t("Allow through firewall"), None)] + help_items + [(k("quit"), t("Quit"), None)]
             mode = (t("BLOCKED"), red)
         else:
             items = help_items + [(k("quit"), t("Quit"), None)]
             if self.drone_networks:
-                items.insert(0, ("Square" if on_pad else "C", t("Connect to {network}", network=self.drone_networks[0]), None))
+                items.insert(0, (pad_label("square") if on_pad else "C", t("Connect to {network}", network=self.drone_networks[0]), None))
             mode = (t("OFFLINE"), (150, 150, 150))
         if self.input_device() == "touch":
             return mode, []  # the buttons are on screen themselves
@@ -319,7 +319,7 @@ class HudDrawing:
         self.text(title, (sw // 2, sh // 2), (220, 220, 220), anchor="center")
         y = sh // 2 + 30
         if self.drone_networks:
-            keys = t("{key} or {button}", key="C", button="Square") if self.pad.name else "C"
+            keys = t("{key} or {button}", key="C", button=pad_label("square")) if self.pad.name else "C"
             label = self.font.render(f"{t('Connect to {network}', network=self.drone_networks[0])} ({keys})", True, (15, 18, 24))
             rect = label.get_rect(midtop=(sw // 2, y)).inflate(28, 12)
             pygame.draw.rect(self.screen, (120, 190, 255), rect, border_radius=6)
@@ -343,7 +343,8 @@ class HudDrawing:
                                   t("Nothing else is sent. You can change this later in Settings > About."))):
             self.text(line, (sw // 2, cy - 40 + 24 * i), (190, 190, 190), self.font_small, "center")
         device = self.input_device()
-        keys = {"pad": (" (Cross)", " (Circle)"), "keys": (" (Y)", " (N)")}.get(device, ("", ""))  # touch: tap
+        keys = {"pad": (f" ({pad_label('cross')})", f" ({pad_label('circle')})"),
+                "keys": (" (Y)", " (N)")}.get(device, ("", ""))  # touch: tap
         buttons = [("yes", self.font_big.render(t("Yes") + keys[0], True, (15, 18, 24))),
                    ("no", self.font_big.render(t("No") + keys[1], True, (15, 18, 24)))]
         gap, pad = 40, (32, 16)
@@ -385,7 +386,7 @@ class HudDrawing:
             self.text(line, (box.centerx, box.top + 56 + 24 * i), font=self.font_small, anchor="midtop")
         self.firewall_button = None
         if button:
-            keys = t("{key} or {button}", key="F", button="Square") if self.pad.name else "F"
+            keys = t("{key} or {button}", key="F", button=pad_label("square")) if self.pad.name else "F"
             label = self.font.render(f"{t('Allow it now')} ({keys})", True, (15, 18, 24))
             rect = label.get_rect(midtop=(box.centerx, box.bottom - 76)).inflate(28, 12)
             pygame.draw.rect(self.screen, (120, 190, 255), rect, border_radius=6)
