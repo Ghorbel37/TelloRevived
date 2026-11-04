@@ -412,5 +412,7 @@
   "Menu": "Menú",
   "Speed": "Velocidad",
   "hold": "mantener",
-  "STOP": "PARAR"
+  "STOP": "PARAR",
+  "touch": "táctil",
+  "Connect the phone's Wi-Fi to TELLO-XXXXXX and power on the drone": "Conecta el Wi-Fi del teléfono a TELLO-XXXXXX y enciende el dron"
 }

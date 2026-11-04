@@ -11,6 +11,7 @@ from tello_revived import battery, firewall, wifi
 from tello_revived.flight import HOT_TEMP
 from tello_revived.i18n import N_, t
 from tello_revived.labels import key_label, pad_label
+from tello_revived.paths import ANDROID
 from tello_revived.settings import SPEED_NAMES
 
 MONO = "consolas,dejavusansmono,menlo,couriernew"  # first one installed wins
@@ -44,6 +45,13 @@ class HudDrawing:
         rect = img.get_rect(**{anchor: pos})
         self.screen.blit(font.render(s, True, (0, 0, 0)), rect.move(2, 2))
         self.screen.blit(img, rect)
+        return rect
+
+    def dot_text(self, s, x, color, filled=True):
+        """A status dot and text at the top bar's left. The dot is drawn: phone fonts may not have one."""
+        r = self.font.get_height() // 4
+        rect = self.text(s, (x + 2 * r + 6, 7), color)
+        pygame.draw.circle(self.screen, color, (x + r, rect.centery), r, 0 if filled else 2)
         return rect
 
     def panel(self, rect, alpha=140):
@@ -306,7 +314,8 @@ class HudDrawing:
         if self.current_wifi and wifi.DRONE_NETWORK.match(self.current_wifi):
             title = t("On {network} - waiting for the drone to answer...", network=self.current_wifi)
         else:
-            title = t("Connect this computer's Wi-Fi to TELLO-XXXXXX and power on the drone")
+            title = (t("Connect the phone's Wi-Fi to TELLO-XXXXXX and power on the drone") if ANDROID
+                     else t("Connect this computer's Wi-Fi to TELLO-XXXXXX and power on the drone"))
         self.text(title, (sw // 2, sh // 2), (220, 220, 220), anchor="center")
         y = sh // 2 + 30
         if self.drone_networks:
@@ -421,7 +430,7 @@ class HudDrawing:
         self.panel(pygame.Rect(0, 0, sw, 34))
         x = 10
         if drone.connected:
-            x = self.text("● LINK", (x, 7), (90, 220, 120)).right + 18
+            x = self.dot_text("LINK", x, (90, 220, 120)).right + 18
             bat = int(st.get("bat", 0))
             low = self.settings["power"]["low_battery_warning"]
             col = (90, 220, 120) if bat > 2 * low else (240, 200, 60) if bat > low else (240, 70, 60)
@@ -437,18 +446,21 @@ class HudDrawing:
             temp = (st.get("templ", 0) + st.get("temph", 0)) / 2
             self.text(f"{temp:.0f}°C", (x, 7), (240, 70, 60) if temp > HOT_TEMP else (235, 235, 235))
         elif drone.blocked:
-            self.text(("● " if blink else "○ ") + t("BLOCKED BY FIREWALL"), (x, 7), (240, 70, 60))
+            self.dot_text(t("BLOCKED BY FIREWALL"), x, (240, 70, 60), filled=blink)
         else:
-            self.text(("● " if blink else "○ ") + t("SEARCHING FOR TELLO"), (x, 7), (240, 200, 60))
+            self.dot_text(t("SEARCHING FOR TELLO"), x, (240, 200, 60), filled=blink)
         right = sw - 10
         right = self.text(t(SPEED_NAMES[self.speed_idx]).upper(), (right, 7), (120, 190, 255),
                           anchor="topright").left - 18
-        right = self.text(self.pad.name or t("keyboard"), (right, 7), (180, 180, 180), self.font_small,
+        device = t("touch") if self.input_device() == "touch" else self.pad.name or t("keyboard")
+        right = self.text(device, (right, 7), (180, 180, 180), self.font_small,
                           "topright").left - 18
         if self.video.recording:
             secs = int(now - self.video.rec_start)
-            self.text(f"{'●' if blink else ' '} REC {secs // 60}:{secs % 60:02d}", (right, 7), (240, 70, 60),
-                      anchor="topright")
+            rect = self.text(f"REC {secs // 60}:{secs % 60:02d}", (right, 7), (240, 70, 60), anchor="topright")
+            if blink:
+                r = self.font.get_height() // 4
+                pygame.draw.circle(self.screen, (240, 70, 60), (rect.left - r - 6, rect.centery), r)
 
     def draw_attitude(self, center, st):
         cx, cy = center
