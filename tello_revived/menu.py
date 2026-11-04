@@ -12,12 +12,14 @@ from tello_revived import flights as flights_module
 from tello_revived import missions
 from tello_revived.i18n import N_, languages, t
 from tello_revived.labels import key_label, pad_label
-from tello_revived.paths import MEDIA_DIR
+from tello_revived.paths import ANDROID, MEDIA_DIR
 from tello_revived.settings import DRONE_MODELS, KEY_ACTIONS, PAD_ACTIONS, help_rows, stream_settings_supported
 
 STREAM_KEYS = ("resolution", "stream_fps", "bitrate")  # SDK 3.0 only
 TABS = [N_("Help"), N_("Keyboard"), N_("Gamepad"), N_("HUD"), N_("Flight"), N_("Video & Power"),
         N_("Flights"), N_("Missions"), N_("About")]
+if ANDROID:
+    TABS.remove("Keyboard")  # a phone has no keyboard to bind
 
 ACCENT = (120, 190, 255)
 YELLOW = (240, 200, 60)
@@ -92,7 +94,8 @@ class Menu:
         self.graph = None  # the Flight shown as a graph on the Flights page
         self.pending_delete = None  # a flight log waiting for the second Del / Square
         self._missions = (0.0, [])  # (when read, mission_list())
-        self.device = "keyboard"
+        self.device = "mouse" if ANDROID else "keyboard"  # on a phone, taps come as mouse clicks
+        self.box = None  # where the window was drawn: a click outside it closes it
         self.tab_rects = []
         self.row_rects = []
 
@@ -471,6 +474,8 @@ class Menu:
         if ev.type != pygame.MOUSEBUTTONDOWN or ev.button not in (1, 3):
             return
         self.capture = None
+        if self.box and not self.box.collidepoint(ev.pos):
+            return self.close()  # clicked (or tapped) outside the window
         if self.graph and not any(r.collidepoint(ev.pos) for r in self.tab_rects):
             self.graph = None  # a click goes back to the list
             return
@@ -541,6 +546,7 @@ class Menu:
         sw, sh = screen.get_size()
         box = pygame.Rect(0, 0, min(880, sw - 24), sh - 24)
         box.center = (sw // 2, sh // 2)
+        self.box = box
         app.panel(box, 228)
         pygame.draw.rect(screen, (70, 80, 100), box, 1)
 
@@ -578,7 +584,8 @@ class Menu:
         self.row_rects = []
         y = top
         if TABS[self.tab] == "Help":
-            for x_off, head in ((20, N_("CONTROL")), (330, N_("KEYBOARD")), (560, N_("GAMEPAD"))):
+            heads = [(20, N_("CONTROL")), (330, N_("GAMEPAD"))] if ANDROID else                 [(20, N_("CONTROL")), (330, N_("KEYBOARD")), (560, N_("GAMEPAD"))]
+            for x_off, head in heads:
                 app.text(t(head), (box.left + x_off, y), ACCENT, app.font_small)
             y += ROW_H
             visible -= 1
@@ -589,8 +596,11 @@ class Menu:
             if row.kind == "help":
                 what, kb, pad = row.label
                 app.text(t(what), (box.left + 20, y + 5), font=app.font_small)
-                app.text(kb, (box.left + 330, y + 5), YELLOW, app.font_small)
-                app.text(pad, (box.left + 560, y + 5), YELLOW, app.font_small)
+                if ANDROID:  # no keyboard column
+                    app.text(pad, (box.left + 330, y + 5), YELLOW, app.font_small)
+                else:
+                    app.text(kb, (box.left + 330, y + 5), YELLOW, app.font_small)
+                    app.text(pad, (box.left + 560, y + 5), YELLOW, app.font_small)
             elif row.kind == "info":
                 app.text(t(row.label), (box.left + 20, y + 5), DIM, app.font_small)
             elif row.kind == "text":
@@ -673,5 +683,7 @@ class Menu:
         if self.device == "gamepad":
             return t("D-pad: move / change   Cross: edit   Square: clear   L1 / R1: page   Circle: close")
         if self.device == "mouse":
-            return t("Click: change (left half / right-click goes back)   Wheel: scroll   Esc: close")
+            if ANDROID:
+                return t("Tap: change (left half goes back)   Tap outside: close")
+            return t("Click: change (left half / right-click goes back)   Wheel: scroll   Click outside: close")
         return t("Up/Down: move   Left/Right: change   Enter: edit   Del: clear   Tab: page   Esc: close")

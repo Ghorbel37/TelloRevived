@@ -212,7 +212,6 @@
   "{page} reset to defaults": "{page} : réglages par défaut rétablis",
   "Flight of {date}   {time}   battery {start}% > {end}%": "Vol du {date}   {time}   batterie {start} % > {end} %",
   "D-pad: move / change   Cross: edit   Square: clear   L1 / R1: page   Circle: close": "D-pad choisir/changer   Cross modifier   Square effacer   L1/R1 page   Circle fermer",
-  "Click: change (left half / right-click goes back)   Wheel: scroll   Esc: close": "Clic : changer (clic droit : en arrière)   Molette : défiler   Échap : fermer",
   "Units": "Unités",
   "Language": "Langue",
   "Video stream": "Flux vidéo",
@@ -414,5 +413,7 @@
   "hold": "maintenir",
   "STOP": "STOP",
   "touch": "tactile",
-  "Connect the phone's Wi-Fi to TELLO-XXXXXX and power on the drone": "Connectez le Wi-Fi du téléphone à TELLO-XXXXXX et allumez le drone"
+  "Connect the phone's Wi-Fi to TELLO-XXXXXX and power on the drone": "Connectez le Wi-Fi du téléphone à TELLO-XXXXXX et allumez le drone",
+  "Click: change (left half / right-click goes back)   Wheel: scroll   Click outside: close": "Clic : changer (clic droit : en arrière)   Molette : défiler   Clic dehors : fermer",
+  "Tap: change (left half goes back)   Tap outside: close": "Toucher : changer (moitié gauche : en arrière)   Toucher dehors : fermer"
 }
