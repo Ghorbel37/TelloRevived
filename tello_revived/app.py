@@ -24,6 +24,7 @@ from tello_revived import VERSION, desktop, firewall, folder_picker, i18n, updat
 from tello_revived.paths import ANDROID, ICON_PATH, MEDIA_DIR
 from tello_revived.settings import SPEED_NAMES, Settings
 from tello_revived.video import Video
+from tello_revived.video_process import ProcessVideo
 
 RC_HZ = 20
 REJOIN_WITHIN = 120.0  # seconds after losing the drone during which its Wi-Fi is rejoined automatically
@@ -51,7 +52,8 @@ class App(FlightActions, MissionActions, HudDrawing):
         self.settings = Settings()
         i18n.set_language(self.settings["app"]["language"])
         self.tello = Tello(self.settings)
-        self.video = Video(self.tello.log)
+        # a phone decodes in a process of its own, so drawing can't hold the video up (video_process.py)
+        self.video = (ProcessVideo if ANDROID else Video)(self.tello.log)
         self.pad = Gamepad()
         set_pad_style(self.settings["hud"]["button_names"], self.pad.name)
         self.speed_idx = 1

@@ -9,6 +9,7 @@
 | `tello_revived/menu.py` | Help and settings screen |
 | `tello_revived/drone.py` | The link to the drone: commands, replies, telemetry and keep-alive |
 | `tello_revived/video.py` | Receiving, decoding and recording the video |
+| `tello_revived/video_process.py` | Android: the same, in a child process, so drawing can't hold the video up |
 | `tello_revived/gamepad.py` | Gamepad input |
 | `tello_revived/settings.py` | Defaults, `config.json` loading and saving, the help table |
 | `tello_revived/labels.py` | Key names (for the keyboard layout in use) and button names |
