@@ -1,17 +1,22 @@
 """Where Tello Revived keeps its files."""
 
+import os
 import sys
 from pathlib import Path
 
 SOURCE_DIR = Path(__file__).resolve().parent.parent  # the repository, when running from source
+ANDROID = "ANDROID_PRIVATE" in os.environ  # set by python-for-android (android/)
 
 
 def data_dir():
     """Where config.json and media/ go.
 
     From source: the repository folder. Built app: next to the exe (macOS: ~/Tello Revived, since
-    the .app bundle shouldn't be written to). Installed as a package: ~/Tello Revived.
+    the .app bundle shouldn't be written to). Installed as a package: ~/Tello Revived. Android: the
+    app's private folder.
     """
+    if ANDROID:
+        return Path(os.environ["ANDROID_PRIVATE"])
     if getattr(sys, "frozen", False):
         if sys.platform == "darwin":
             return Path.home() / "Tello Revived"

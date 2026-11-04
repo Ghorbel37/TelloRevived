@@ -1,0 +1,33 @@
+# Experimental Android build (docs/android.md). Built by android/build.sh inside Kivy's Buildozer
+# Docker image; build.sh copies the app here first, so source.dir is a staging copy, not this folder.
+
+[app]
+title = Tello Revived
+package.name = tellorevived
+package.domain = io.github.ghorbel37
+source.dir = .
+source.include_exts = py,png,json,txt
+source.exclude_dirs = bin,.buildozer,recipes
+# filled in by build.sh from tello_revived/__init__.py
+version = 0
+
+requirements = python3,pygame,av
+orientation = landscape
+fullscreen = 1
+icon.filename = %(source.dir)s/assets/icon.png
+
+# UDP to the drone needs INTERNET; the Wi-Fi ones are for checking which network the phone is on
+android.permissions = INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE
+android.api = 34
+android.minapi = 24
+android.archs = arm64-v8a
+android.accept_sdk_license = True
+
+p4a.branch = develop
+p4a.bootstrap = sdl2
+# pygame 2.6.1 instead of the stock recipe's 2.1.0, which predates the Python it builds
+p4a.local_recipes = ./recipes
+
+[buildozer]
+log_level = 2
+warn_on_root = 0

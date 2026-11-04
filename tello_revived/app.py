@@ -13,7 +13,7 @@ from tello_revived.flightlog import FlightLog
 from tello_revived.flights import Flights
 from tello_revived.flight import FlightActions
 from tello_revived.gamepad import Gamepad, shape
-from tello_revived.hud import MONO, UNITS, HudDrawing
+from tello_revived.hud import MONO, UNITS, HudDrawing, rgb_surface
 from tello_revived.i18n import t
 from tello_revived.labels import key_label
 from tello_revived.menu import Menu
@@ -146,7 +146,7 @@ class App(FlightActions, MissionActions, HudDrawing):
             path = folder / f"photo_{stamp()}_{n}.png"
             n += 1
         size, pitch, rgb = self.video.snapshot()  # full size, not the window-sized picture
-        pygame.image.save(pygame.image.frombuffer(rgb, size, "RGB", pitch), str(path))
+        pygame.image.save(rgb_surface(size, pitch, rgb), str(path))
         self.tello.log(t("Saved {file}", file=path.name))
 
     def toggle_record(self):

@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tello_revived.paths import resource_dir
+from tello_revived.paths import ANDROID, resource_dir
 
 APP_ID = "tello-revived"  # also the window's class name, so the dock matches it to this entry
 
@@ -30,7 +30,7 @@ def icon_path():
 
 
 def supported():
-    return sys.platform.startswith("linux")
+    return sys.platform.startswith("linux") and not ANDROID
 
 
 def installed():

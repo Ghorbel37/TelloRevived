@@ -24,6 +24,16 @@ UNITS = {
 STALE_VIDEO = 1.0  # seconds without frames before the last picture is dropped
 
 
+def rgb_surface(size, pitch, data):
+    """A surface for a decoded frame, whose rows FFmpeg may pad to pitch bytes."""
+    if pitch == size[0] * 3:
+        return pygame.image.frombuffer(data, size, "RGB")
+    if getattr(pygame, "IS_CE", False):  # only pygame-ce takes the row length (Android has pygame)
+        return pygame.image.frombuffer(data, size, "RGB", pitch)
+    row = size[0] * 3
+    return pygame.image.frombuffer(b"".join(data[y * pitch:y * pitch + row] for y in range(size[1])), size, "RGB")
+
+
 class HudDrawing:
     """Part of App: drawing. Reads the app's state directly; the settings screen is in menu.py."""
 
@@ -49,8 +59,7 @@ class HudDrawing:
             k = min(sw / native[0], sh / native[1])
             self.video.display_size = (max(2, int(native[0] * k)), max(2, int(native[1] * k)))
         if frame and fid != self.shown_frame_id:
-            size, pitch, data = frame
-            self.frame_surface = pygame.image.frombuffer(data, size, "RGB", pitch)
+            self.frame_surface = rgb_surface(*frame)
             self.shown_frame_id = fid
             # the app's part of the video delay: packet received -> on screen (smoothed)
             delay = time.monotonic() - self.video.frame_received
