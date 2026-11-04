@@ -29,6 +29,7 @@ from tello_revived import video
 from tello_revived.video import BEHIND, Video
 
 SLOT = 1280 * 960 * 3  # bytes: room for one RGB frame (the Tello sends 960x720)
+CONVERT_THREADS = 4  # FFmpeg threads converting each frame to RGB
 
 
 class ProcessVideo(Video):
@@ -243,7 +244,10 @@ def _child(memory, cmds, msgs):
                         stats["skipped"] += 1
                         continue
                     size = state["size"] or (f.width, f.height)
-                    plane = f.reformat(width=size[0], height=size[1], format="rgb24").planes[0]
+                    # this process has the CPU to itself: spread the conversion over several (fast)
+                    # cores, which took it from 21 ms a frame on one core
+                    plane = f.reformat(width=size[0], height=size[1], format="rgb24",
+                                       threads=CONVERT_THREADS).planes[0]
                     data = bytes(plane)
                     if len(data) > SLOT:
                         continue
