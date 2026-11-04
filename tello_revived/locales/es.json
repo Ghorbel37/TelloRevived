@@ -78,7 +78,6 @@
   "Can't save the flight log: {error}": "No se puede guardar el registro de vuelo: {error}",
   "Press {button} to take off": "Pulsa {button} para despegar",
   "On {network} - waiting for the drone to answer...": "En {network} - esperando respuesta del dron...",
-  "Connect this computer's Wi-Fi to TELLO-XXXXXX and power on the drone": "Conecta el Wi-Fi de este ordenador a TELLO-XXXXXX y enciende el dron",
   "Press {keys} for controls": "Pulsa {keys} para ver los controles",
   "Check for updates when the app opens?": "¿Buscar actualizaciones al abrir la app?",
   "Choose one to continue": "Elige una para continuar",
@@ -409,7 +408,6 @@
   "hold": "mantener",
   "STOP": "PARAR",
   "touch": "táctil",
-  "Connect the phone's Wi-Fi to TELLO-XXXXXX and power on the drone": "Conecta el Wi-Fi del teléfono a TELLO-XXXXXX y enciende el dron",
   "Click: change (left half / right-click goes back)   Wheel: scroll   Click outside: close": "Clic: cambiar (clic derecho: atrás)   Rueda: desplazar   Clic fuera: cerrar",
   "Tap: change (left half goes back)   Tap outside: close": "Tocar: cambiar (mitad izquierda: atrás)   Tocar fuera: cerrar",
   "{back}: back to the list   {delete}: delete   {pages}: page": "{back}: volver a la lista   {delete}: borrar   {pages}: página",
@@ -417,8 +415,9 @@
   "Auto (system language)": "Auto (idioma del sistema)",
   "The app's language; Auto follows the system's": "El idioma de la app; Auto sigue el del sistema",
   "Gamepad buttons": "Botones del mando",
-  "Auto (from the gamepad)": "Auto (según el mando)",
-  "PlayStation (Cross, Circle...)": "PlayStation (Cross, Circle...)",
-  "Xbox (A, B...)": "Xbox (A, B...)",
-  "How gamepad buttons are named; Auto goes by the gamepad connected": "Cómo se llaman los botones del mando; Auto según el mando conectado"
+  "How gamepad buttons are named; Auto goes by the gamepad connected": "Cómo se llaman los botones del mando; Auto según el mando conectado",
+  "Power on the drone and connect this computer's Wi-Fi to TELLO-XXXXXX": "Enciende el dron y conecta el Wi-Fi de este ordenador a TELLO-XXXXXX",
+  "Power on the drone and connect the phone's Wi-Fi to TELLO-XXXXXX": "Enciende el dron y conecta el Wi-Fi del teléfono a TELLO-XXXXXX",
+  "PlayStation": "PlayStation",
+  "Xbox": "Xbox"
 }

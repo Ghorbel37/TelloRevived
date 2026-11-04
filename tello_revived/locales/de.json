@@ -78,7 +78,6 @@
   "Can't save the flight log: {error}": "Flugprotokoll kann nicht gespeichert werden: {error}",
   "Press {button} to take off": "Drück {button} zum Abheben",
   "On {network} - waiting for the drone to answer...": "In {network} - warte auf Antwort der Drohne...",
-  "Connect this computer's Wi-Fi to TELLO-XXXXXX and power on the drone": "Verbinde das WLAN dieses Computers mit TELLO-XXXXXX und schalte die Drohne ein",
   "Press {keys} for controls": "Drück {keys} für die Steuerung",
   "Check for updates when the app opens?": "Beim Start nach Updates suchen?",
   "Choose one to continue": "Wähle eins, um fortzufahren",
@@ -409,7 +408,6 @@
   "hold": "halten",
   "STOP": "STOPP",
   "touch": "Touch",
-  "Connect the phone's Wi-Fi to TELLO-XXXXXX and power on the drone": "Verbinde das WLAN des Handys mit TELLO-XXXXXX und schalte die Drohne ein",
   "Click: change (left half / right-click goes back)   Wheel: scroll   Click outside: close": "Klick: ändern (Rechtsklick: zurück)   Rad: scrollen   Klick daneben: schließen",
   "Tap: change (left half goes back)   Tap outside: close": "Tippen: ändern (linke Hälfte: zurück)   Daneben tippen: schließen",
   "{back}: back to the list   {delete}: delete   {pages}: page": "{back}: zurück zur Liste   {delete}: löschen   {pages}: Seite",
@@ -417,8 +415,9 @@
   "Auto (system language)": "Auto (Systemsprache)",
   "The app's language; Auto follows the system's": "Sprache der App; Auto folgt der des Systems",
   "Gamepad buttons": "Gamepad-Tasten",
-  "Auto (from the gamepad)": "Auto (nach Gamepad)",
-  "PlayStation (Cross, Circle...)": "PlayStation (Cross, Circle...)",
-  "Xbox (A, B...)": "Xbox (A, B...)",
-  "How gamepad buttons are named; Auto goes by the gamepad connected": "Wie die Gamepad-Tasten heißen; Auto nach dem verbundenen Gamepad"
+  "How gamepad buttons are named; Auto goes by the gamepad connected": "Wie die Gamepad-Tasten heißen; Auto nach dem verbundenen Gamepad",
+  "Power on the drone and connect this computer's Wi-Fi to TELLO-XXXXXX": "Schalte die Drohne ein und verbinde das WLAN dieses Computers mit TELLO-XXXXXX",
+  "Power on the drone and connect the phone's Wi-Fi to TELLO-XXXXXX": "Schalte die Drohne ein und verbinde das WLAN des Handys mit TELLO-XXXXXX",
+  "PlayStation": "PlayStation",
+  "Xbox": "Xbox"
 }

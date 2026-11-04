@@ -126,8 +126,7 @@ class Menu:
                      ("sound_alerts", N_("Sound alerts")), ("vibration_alerts", N_("Vibration alerts (gamepad)")),
                      ("video_fps", N_("Video fps and app delay"))]
             names = Row("choice", N_("Gamepad buttons"), "hud", "button_names",
-                        [("auto", N_("Auto (from the gamepad)")), ("playstation", N_("PlayStation (Cross, Circle...)")),
-                         ("xbox", N_("Xbox (A, B...)"))])
+                        [("auto", N_("Auto")), ("playstation", N_("PlayStation")), ("xbox", N_("Xbox"))])
             units = Row("choice", N_("Units"), "hud", "units", [("metric", N_("Metric (m, m/s)")),
                         ("metric_kmh", N_("Metric (m, km/h)")), ("imperial", N_("Imperial (ft, mph)"))])
             language = Row("choice", N_("Language"), "app", "language",
