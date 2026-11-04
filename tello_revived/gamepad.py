@@ -60,9 +60,13 @@ class Gamepad:
                 self.ctl = sdl_controller.Controller(i)
                 self.name = pygame.joystick.Joystick(i).get_name() or "Gamepad"
                 return
-        if pygame.joystick.get_count():
-            self.joy = pygame.joystick.Joystick(0)
-            self.name = f"{self.joy.get_name()} (raw)"
+        for i in range(pygame.joystick.get_count()):
+            joy = pygame.joystick.Joystick(i)
+            if "accelerometer" in (joy.get_name() or "").lower():
+                continue  # a phone's tilt sensor (Android), not something to fly with
+            self.joy = joy
+            self.name = f"{joy.get_name()} (raw)"
+            return
 
     def close(self):
         for dev in (self.ctl, self.joy):

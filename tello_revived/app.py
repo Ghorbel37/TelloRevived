@@ -20,7 +20,7 @@ from tello_revived.menu import Menu
 from tello_revived.missions import MissionActions
 from tello_revived.sounds import Sounds
 from tello_revived import VERSION, desktop, firewall, folder_picker, i18n, updates, wifi
-from tello_revived.paths import ICON_PATH, MEDIA_DIR
+from tello_revived.paths import ANDROID, ICON_PATH, MEDIA_DIR
 from tello_revived.settings import SPEED_NAMES, Settings
 from tello_revived.video import Video
 
@@ -42,8 +42,11 @@ class App(FlightActions, MissionActions, HudDrawing):
         except (pygame.error, FileNotFoundError):
             pass
         self.windowed_size = (960, 720)
-        self.screen = pygame.display.set_mode(self.windowed_size, pygame.RESIZABLE)
-        self.fullscreen = False
+        if ANDROID:  # the whole screen, at its own size (the window is resized as the phone turns)
+            self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+        else:
+            self.screen = pygame.display.set_mode(self.windowed_size, pygame.RESIZABLE)
+        self.fullscreen = ANDROID
         self.settings = Settings()
         i18n.set_language(self.settings["app"]["language"])
         self.tello = Tello(self.settings)
@@ -338,6 +341,8 @@ class App(FlightActions, MissionActions, HudDrawing):
                                 else t("Not changed (cancelled or failed) - you can try again"))
 
     def toggle_fullscreen(self):
+        if ANDROID:
+            return  # always the whole screen
         self.fullscreen = not self.fullscreen
         if self.fullscreen:
             self.windowed_size = self.screen.get_size()
@@ -492,6 +497,9 @@ class App(FlightActions, MissionActions, HudDrawing):
                     self.held_scans.discard(ev.scancode)
                 elif ev.type == pygame.WINDOWFOCUSLOST:
                     self.held_scans.clear()
+                elif ANDROID and ev.type == pygame.WINDOWSIZECHANGED:
+                    # turned or resized: the old surface points at the old buffer, so drawing on it crashes
+                    self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
                 elif ev.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEWHEEL):
                     if self.menu.is_open:
                         self.menu.handle_mouse(ev)
