@@ -4,6 +4,7 @@ import pygame
 from conftest import connect, messages, screen_text, wait_until
 
 from tello_revived import battery, updates
+from tello_revived.i18n import t
 
 
 def test_versions_compare_as_numbers():
@@ -20,7 +21,7 @@ def test_newer_release_is_offered_on_the_about_page(app, monkeypatch):
     app._check_updates()
     assert app.new_release == ("v9.9", "https://example.invalid/release")
     assert "Tello Revived v9.9 is available - see Settings > About" in messages(app)
-    rows = [r.label for r in app.menu.update_rows()]
+    rows = [t(r.label) for r in app.menu.update_rows()]
     assert rows[0] == "Update available: v9.9 - open the download page"
 
 
@@ -83,7 +84,7 @@ def test_question_never_shows_or_answers_while_flying(app):
 def test_about_page_has_a_check_now_button(app, monkeypatch):
     calls = []
     monkeypatch.setattr(updates, "latest_release", lambda: calls.append(1))
-    button = next(r for r in app.menu.update_rows() if r.label == "Check for updates now")
+    button = next(r for r in app.menu.update_rows() if t(r.label) == "Check for updates now")
     button.fn()
     assert wait_until(app, lambda: calls == [1])
 

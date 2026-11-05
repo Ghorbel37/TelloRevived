@@ -43,9 +43,9 @@ def main():
         app = App()
     except OSError as e:
         pygame.display.set_caption("Tello Revived")
-        message_window([t("Can't open the Tello ports {ports}:", ports=f"{drone.CMD_PORT}/{drone.STATE_PORT}"), str(e), "",
-                        t("Tello Revived (or another drone app) is probably already running."),
-                        t("Close it and start Tello Revived again.")])
+        message_window([t("cli.cant_open_the_tello_ports_ports", ports=f"{drone.CMD_PORT}/{drone.STATE_PORT}"), str(e), "",
+                        t("cli.tello_revived_or_another_drone_app_is"),
+                        t("cli.close_it_and_start_tello_revived_again")])
         pygame.quit()
         return 1
     app.run()

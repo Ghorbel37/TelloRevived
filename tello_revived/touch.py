@@ -34,17 +34,17 @@ class TouchControls:
         size = int(sh * BUTTON)
         gap = size // 5
         flying = app.tello.flying or app.taking_off
-        right = [("takeoff", N_("Land") if flying else N_("Take off"))]
+        right = [("takeoff", N_("common.land") if flying else N_("common.take_off"))]
         if app.camera_live() or app.video.recording:
-            right += [("photo", N_("Photo")),
-                      ("record", N_("Stop recording") if app.video.recording else N_("Record"))]
-        right.append(("speed", N_("Speed")))
+            right += [("photo", N_("common.photo")),
+                      ("record", N_("common.stop_recording") if app.video.recording else N_("common.record"))]
+        right.append(("speed", N_("touch.speed")))
         found = {}
         for i, (name, label) in enumerate(right):  # down the right edge, below the frame rate
             found[name] = (pygame.Rect(sw - gap - size, 64 + i * (size + gap), size, size), label)
         # bottom left, under the flight data panel and above the button guide
         bottom = sh - BAR_H - gap - size
-        for i, (name, label) in enumerate([("emergency", N_("STOP")), ("menu", N_("Menu"))]):
+        for i, (name, label) in enumerate([("emergency", N_("touch.stop")), ("menu", N_("common.menu"))]):
             found[name] = (pygame.Rect(gap, bottom - i * (size + gap), size, size), label)
         return found
 
@@ -136,4 +136,4 @@ class TouchControls:
             app.text(text, rect.center, colour, font, "center")
         if "emergency" in self.buttons():
             rect = self.buttons()["emergency"][0]
-            app.text(t("hold"), (rect.centerx, rect.bottom + 2), (240, 70, 60), app.font_tiny, "midtop")
+            app.text(t("touch.hold"), (rect.centerx, rect.bottom + 2), (240, 70, 60), app.font_tiny, "midtop")

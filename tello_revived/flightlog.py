@@ -45,7 +45,7 @@ class FlightLog:
             self.ground_since = self.ground_since or now
             if now - self.ground_since > LANDED_FOR:
                 self.close()
-                tello.log(t("Saved {file}", file=self.path.name))
+                tello.log(t("common.saved_file", file=self.path.name))
 
     def _open(self, app, now):
         folder = app.media_dir()
@@ -55,7 +55,7 @@ class FlightLog:
             self.file = open(self.path, "w", newline="", encoding="utf-8")
         except OSError as e:
             app.settings["files"]["flight_log"] = False  # don't retry every frame; the setting isn't saved
-            return app.tello.log(t("Can't save the flight log: {error}", error=e.strerror or e))
+            return app.tello.log(t("flightlog.cant_save_the_flight_log_error", error=e.strerror or e))
         self.writer = csv.writer(self.file)
         self.writer.writerow(COLUMNS)
         self.start = self.last_event = now

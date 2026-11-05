@@ -2,6 +2,7 @@
 
 import pygame
 from conftest import connect, screen_text, wait_until
+from tello_revived.i18n import t
 
 
 def finger(app, kind, x, y, finger_id=1):
@@ -37,12 +38,12 @@ def test_left_stick_moves_and_right_stick_climbs_and_turns(app):
 
 def test_take_off_button_takes_off_then_lands(app):
     connect(app)
-    assert app.touch.buttons()["takeoff"][1] == "Take off"
+    assert t(app.touch.buttons()["takeoff"][1]) == "Take off"
     tap_button(app, "takeoff")
     assert wait_until(app, lambda: "takeoff" in app.fake.received)
     app.fake.state.update(h=100, tof=100)
     assert wait_until(app, lambda: app.tello.flying and not app.taking_off)
-    assert app.touch.buttons()["takeoff"][1] == "Land"
+    assert t(app.touch.buttons()["takeoff"][1]) == "Land"
     tap_button(app, "takeoff")
     assert wait_until(app, lambda: "land" in app.fake.received)
 

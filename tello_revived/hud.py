@@ -104,12 +104,12 @@ class HudDrawing:
         else:
             video_mode = self.settings["power"]["video"]
             if video_mode == "off":
-                self.text(t("VIDEO OFF (battery saver)"), (sw // 2, sh // 2 - 80), (160, 160, 160), self.font, "center")
+                self.text(t("hud.video_off_battery_saver"), (sw // 2, sh // 2 - 80), (160, 160, 160), self.font, "center")
             elif not drone.want_video():
-                self.text(t("Video starts at takeoff"), (sw // 2, sh // 2 - 80), (160, 160, 160),
+                self.text(t("hud.video_starts_at_takeoff"), (sw // 2, sh // 2 - 80), (160, 160, 160),
                           self.font, "center")
             elif now - self.video.frame_time > 2:
-                self.text(t("NO VIDEO"), (sw // 2, sh // 2 - 80), (240, 200, 60), self.font_big, "center")
+                self.text(t("hud.no_video"), (sw // 2, sh // 2 - 80), (240, 200, 60), self.font_big, "center")
             if hud["attitude"]:
                 self.draw_attitude(area.center, st)
             if hud["flight_data"]:
@@ -129,11 +129,11 @@ class HudDrawing:
                 hdg = int(st.get("yaw", 0)) % 360
                 self.text(f"HDG {hdg:03d}°", (sw // 2, 42), anchor="midtop")
             if st.get("bat", 100) <= self.settings["power"]["low_battery_warning"] and blink:
-                self.text(t("LOW BATTERY - LAND"), (sw // 2, 80), (240, 70, 60), self.font_big, "midtop")
+                self.text(t("hud.low_battery_land"), (sw // 2, 80), (240, 70, 60), self.font_big, "midtop")
             if hud["video_fps"] and self.video.fps:
                 label = f"{self.video.fps:.0f} fps"
                 if self.app_delay is not None and now - self.video.frame_time < 2:
-                    label += " · " + t("app delay {ms} ms", ms=f"{self.app_delay * 1000:.0f}")
+                    label += " · " + t("hud.app_delay", ms=f"{self.app_delay * 1000:.0f}")
                 self.text(label, (sw - 10, 42), (160, 160, 160), self.font_small, "topright")
 
         bar = BAR_H if hud["hint_bar"] and not self.menu.is_open else 0
@@ -197,53 +197,53 @@ class HudDrawing:
         if on_pad:
             emergency = f"{p('emergency_1')} + {p('emergency_2')}" if pad["emergency_1"] and pad["emergency_2"] else None
             speed = p("speed")
-            help_items = [(p("menu"), t("Help & settings"), None)]
+            help_items = [(p("menu"), t("hud.help_settings"), None)]
         else:
             emergency = k("emergency")
             speed = " ".join(filter(None, (k("speed_slow"), k("speed_normal"), k("speed_fast")))) or k("speed")
-            help_items = [(k("help"), t("Help"), None), (k("settings"), t("Settings"), None)]
+            help_items = [(k("help"), t("common.help"), None), (k("settings"), t("common.settings"), None)]
 
         if drone.flying and (flip := self.flip_held()):
             if flip == "pad":
-                dirs = [("↑", N_("forward")), ("↓", N_("back")), ("←", N_("left")), ("→", N_("right"))]
-                items = [(f"D-pad {arrow}", t("Flip {direction}", direction=t(what)), amber) for arrow, what in dirs]
+                dirs = [("↑", N_("common.forward")), ("↓", N_("common.back")), ("←", N_("common.left")), ("→", N_("common.right"))]
+                items = [(f"D-pad {arrow}", t("common.flip_direction", direction=t(what)), amber) for arrow, what in dirs]
             else:
-                items = [(k(a), t("Flip {direction}", direction=t(DIRECTIONS[a])), amber) for a in DIRECTIONS]
+                items = [(k(a), t("common.flip_direction", direction=t(DIRECTIONS[a])), amber) for a in DIRECTIONS]
             bat = drone.state.get("bat", 0)
-            items.append(("!", t("needs > 50% battery") if bat > 50 else
-                          t("battery {battery}% - too low to flip", battery=f"{bat:.0f}"), red))
-            mode = (t("FLIP"), amber)
+            items.append(("!", t("hud.needs_50_battery") if bat > 50 else
+                          t("hud.battery_battery_too_low_to_flip", battery=f"{bat:.0f}"), red))
+            mode = (t("hud.mode_flip"), amber)
         elif self.mission:
-            stick = t("Any stick") if on_pad else t("Any move key")
-            items = [(stick, t("Stop mission"), amber), (b("land"), t("Land"), None),
-                     (emergency, t("EMERGENCY stop"), red)]
-            mode = (t("MISSION"), amber)
+            stick = t("hud.any_stick") if on_pad else t("hud.any_move_key")
+            items = [(stick, t("hud.stop_mission"), amber), (b("land"), t("common.land"), None),
+                     (emergency, t("hud.emergency_stop"), red)]
+            mode = (t("hud.mode_mission"), amber)
         elif drone.flying or self.taking_off:
             items = []
             if self.landing or self.land_failed:
-                items.append((emergency, t("EMERGENCY stop"), red))
-            items += [(b("land"), t("Land"), None),
-                      (speed, t("Speed: {speed}", speed=t(SPEED_LABELS[self.speed_idx])), None),
+                items.append((emergency, t("hud.emergency_stop"), red))
+            items += [(b("land"), t("common.land"), None),
+                      (speed, t("common.speed_value", speed=t(SPEED_LABELS[self.speed_idx])), None),
                       *self.camera_items(b),
-                      (b("flip"), t("Hold: flips"), None)]
+                      (b("flip"), t("hud.hold_flips"), None)]
             if self.settings["drone"]["model"] in ("edu", "tt"):
-                items.append((b("camera"), t("Front camera") if self.camera_down else t("Down camera"), None))
+                items.append((b("camera"), t("hud.front_camera") if self.camera_down else t("hud.down_camera"), None))
             items += help_items
-            mode = ((t("LANDING"), amber) if self.landing else (t("TAKING OFF"), amber) if not drone.flying
-                    else (t("FLYING"), (90, 220, 120)))
+            mode = ((t("hud.mode_landing"), amber) if self.landing else (t("hud.mode_taking_off"), amber) if not drone.flying
+                    else (t("hud.mode_flying"), (90, 220, 120)))
         elif drone.connected:
-            items = [(b("takeoff"), t("Take off"), None), (b("throw"), t("Throw & go"), None),
+            items = [(b("takeoff"), t("common.take_off"), None), (b("throw"), t("common.throw_go"), None),
                      *self.camera_items(b)] + help_items
-            mode = (t("READY"), (120, 190, 255))
+            mode = (t("hud.mode_ready"), (120, 190, 255))
         elif drone.blocked:
             allow = (pad_label("square") if on_pad else "F") if firewall.can_allow() else None
-            items = [(allow, t("Allow through firewall"), None)] + help_items + [(k("quit"), t("Quit"), None)]
-            mode = (t("BLOCKED"), red)
+            items = [(allow, t("hud.allow_through_firewall"), None)] + help_items + [(k("quit"), t("common.quit"), None)]
+            mode = (t("hud.mode_blocked"), red)
         else:
-            items = help_items + [(k("quit"), t("Quit"), None)]
+            items = help_items + [(k("quit"), t("common.quit"), None)]
             if self.drone_networks:
-                items.insert(0, (pad_label("square") if on_pad else "C", t("Connect to {network}", network=self.drone_networks[0]), None))
-            mode = (t("OFFLINE"), (150, 150, 150))
+                items.insert(0, (pad_label("square") if on_pad else "C", t("hud.connect_to_network", network=self.drone_networks[0]), None))
+            mode = (t("hud.mode_offline"), (150, 150, 150))
         if self.input_device() == "touch":
             return mode, []  # the buttons are on screen themselves
         return mode, [(btn, what, col) for btn, what, col in items if btn and btn != "-"]
@@ -251,11 +251,11 @@ class HudDrawing:
     def camera_items(self, b):
         """Photo / record buttons, only while there is a picture (stop is always offered)."""
         live = self.camera_live()
-        items = [(b("photo"), t("Photo"), None)] if live else []
+        items = [(b("photo"), t("common.photo"), None)] if live else []
         if self.video.recording:
-            items.append((b("record"), t("Stop recording"), None))
+            items.append((b("record"), t("common.stop_recording"), None))
         elif live:
-            items.append((b("record"), t("Record"), None))
+            items.append((b("record"), t("common.record"), None))
         return items
 
     def draw_hint_bar(self):
@@ -284,17 +284,17 @@ class HudDrawing:
         sw, sh = self.screen.get_size()
         device = self.input_device()
         if device == "touch":
-            btn, hint = t("Take off"), N_("Tap {button} to take off")  # the on-screen button
+            btn, hint = t("common.take_off"), N_("hud.tap_button_to_take_off")  # the on-screen button
         else:
             btn = pad_label(self.settings["pad"]["takeoff"]) if device == "pad" else key_label(self.settings["keys"]["takeoff"])
-            hint = N_("Press {button} to take off")
+            hint = N_("hud.press_button_to_take_off")
         if btn == "-":
             return
         if self.taking_off:
-            self.text(t("Taking off..."), (sw // 2, sh // 2 + 110), (120, 255, 160), self.font_big, "center")
+            self.text(t("hud.taking_off_hint"), (sw // 2, sh // 2 + 110), (120, 255, 160), self.font_big, "center")
             return
         if problem := self.takeoff_problem():
-            rect = self.text(t("Can't take off"), (sw // 2, sh // 2 + 110), (240, 70, 60), self.font_big, "center")
+            rect = self.text(t("hud.cant_take_off"), (sw // 2, sh // 2 + 110), (240, 70, 60), self.font_big, "center")
             self.text(problem[0].upper() + problem[1:], (sw // 2, rect.bottom + 6), (235, 235, 235),
                       self.font_small, "midtop")
             return
@@ -304,7 +304,7 @@ class HudDrawing:
             self.text(warning[0].upper() + warning[1:], (sw // 2, rect.bottom + 6), (240, 200, 60),
                       self.font_small, "midtop")
         else:
-            self.text(t("Check there is space around and above the drone"), (sw // 2, rect.bottom + 6),
+            self.text(t("hud.check_there_is_space_around_and_above"), (sw // 2, rect.bottom + 6),
                       (170, 170, 170), self.font_small, "midtop")
 
     def draw_connect_help(self):
@@ -312,14 +312,14 @@ class HudDrawing:
         sw, sh = self.screen.get_size()
         self.wifi_button = None
         if self.current_wifi and wifi.DRONE_NETWORK.match(self.current_wifi):
-            title = t("On {network} - waiting for the drone to answer...", network=self.current_wifi)
+            title = t("hud.on_network_waiting_for_the_drone_to", network=self.current_wifi)
         else:
-            title = t("Power on the drone and connect to its Wi-Fi (TELLO-XXXXXX)")
+            title = t("hud.power_on_the_drone_and_connect_to_its_wi")
         self.text(title, (sw // 2, sh // 2), (220, 220, 220), anchor="center")
         y = sh // 2 + 30
         if self.drone_networks:
-            keys = t("{key} or {button}", key="C", button=pad_label("square")) if self.pad.name else "C"
-            label = self.font.render(f"{t('Connect to {network}', network=self.drone_networks[0])} ({keys})", True, (15, 18, 24))
+            keys = t("hud.key_or_button", key="C", button=pad_label("square")) if self.pad.name else "C"
+            label = self.font.render(f"{t("hud.connect_to_network", network=self.drone_networks[0])} ({keys})", True, (15, 18, 24))
             rect = label.get_rect(midtop=(sw // 2, y)).inflate(28, 12)
             pygame.draw.rect(self.screen, (120, 190, 255), rect, border_radius=6)
             self.screen.blit(label, label.get_rect(center=rect.center))
@@ -328,8 +328,8 @@ class HudDrawing:
         if self.wifi_status:
             self.text(self.wifi_status, (sw // 2, y), (240, 200, 60), self.font_small, "midtop")
             y += 24
-        hint = (t("Tap {button} for controls", button=t("Menu")) if self.input_device() == "touch"
-                else t("Press {keys} for controls", keys=self.help_keys()))
+        hint = (t("hud.tap_button_for_controls", button=t("common.menu")) if self.input_device() == "touch"
+                else t("hud.press_keys_for_controls", keys=self.help_keys()))
         self.text(hint, (sw // 2, y), (160, 160, 160), self.font_small, "midtop")
 
     def draw_update_question(self):
@@ -337,15 +337,15 @@ class HudDrawing:
         sw, sh = self.screen.get_size()
         self.screen.fill((12, 14, 18))  # a screen of its own: nothing behind it shows
         cy = sh // 2
-        self.text(t("Check for updates when the app opens?"), (sw // 2, cy - 90), (255, 255, 255), self.font_big, "center")
-        for i, line in enumerate((t("Tello Revived can ask GitHub for the latest version each time it starts."),
-                                  t("Nothing else is sent. You can change this later in Settings > About."))):
+        self.text(t("hud.check_for_updates_when_the_app_opens"), (sw // 2, cy - 90), (255, 255, 255), self.font_big, "center")
+        for i, line in enumerate((t("hud.tello_revived_can_ask_github_for_the"),
+                                  t("hud.nothing_else_is_sent_you_can_change_this"))):
             self.text(line, (sw // 2, cy - 40 + 24 * i), (190, 190, 190), self.font_small, "center")
         device = self.input_device()
         keys = {"pad": (f" ({pad_label('cross')})", f" ({pad_label('circle')})"),
                 "keys": (" (Y)", " (N)")}.get(device, ("", ""))  # touch: tap
-        buttons = [("yes", self.font_big.render(t("Yes") + keys[0], True, (15, 18, 24))),
-                   ("no", self.font_big.render(t("No") + keys[1], True, (15, 18, 24)))]
+        buttons = [("yes", self.font_big.render(t("hud.yes") + keys[0], True, (15, 18, 24))),
+                   ("no", self.font_big.render(t("hud.no") + keys[1], True, (15, 18, 24)))]
         gap, pad = 40, (32, 16)
         x = sw // 2 - (sum(img.get_width() + pad[0] for _, img in buttons) + gap) // 2
         for answer, img in buttons:
@@ -355,7 +355,7 @@ class HudDrawing:
             self.screen.blit(img, img.get_rect(center=rect.center))
             self.update_buttons[answer] = rect
             x = rect.right + gap
-        self.text(t("Choose one to continue"), (sw // 2, cy + 110), (130, 130, 130), self.font_small, "center")
+        self.text(t("hud.choose_one_to_continue"), (sw // 2, cy + 110), (130, 130, 130), self.font_small, "center")
 
     def draw_firewall_help(self):
         """The drone answers commands but its telemetry and video don't get through."""
@@ -367,50 +367,50 @@ class HudDrawing:
                 app = getattr(sys, "_base_executable", sys.executable)
                 if len(app) > 70:
                     app = "..." + app[-67:]
-            how = [t("Open Windows Security > Firewall & network protection >"),
-                   t("Allow an app through firewall, and tick Private and Public for:"), app]
+            how = [t("hud.open_windows_security_firewall_network"),
+                   t("hud.allow_an_app_through_firewall_and_tick"), app]
         elif sys.platform == "darwin":
-            how = [t("Open System Settings > Network > Firewall > Options,"), t("and allow incoming connections for Tello Revived.")]
+            how = [t("hud.open_system_settings_network_firewall"), t("hud.and_allow_incoming_connections_for_tello")]
         else:
-            how = [t("Allow incoming UDP on ports 8890 and 11111, for example:"), "sudo ufw allow 8890,11111/udp"]
-        lines = [t("The drone answers, but your firewall blocks its telemetry and video."), "", *how, "",
-                 t("This message goes away by itself once it's allowed.")]
+            how = [t("hud.allow_incoming_udp_on_ports_8890_and"), "sudo ufw allow 8890,11111/udp"]
+        lines = [t("hud.the_drone_answers_but_your_firewall"), "", *how, "",
+                 t("hud.this_message_goes_away_by_itself_once")]
         button = firewall.can_allow()
         box = pygame.Rect(0, 0, min(sw - 20, 680), 70 + 24 * len(lines) + (80 if button else 0))
         box.center = (sw // 2, sh // 2)
         self.panel(box, 210)
         pygame.draw.rect(self.screen, (240, 70, 60), box, 3)
-        self.text(t("BLOCKED BY FIREWALL"), (box.centerx, box.top + 12), (240, 70, 60), self.font_big, "midtop")
+        self.text(t("hud.blocked_by_firewall"), (box.centerx, box.top + 12), (240, 70, 60), self.font_big, "midtop")
         for i, line in enumerate(lines):
             self.text(line, (box.centerx, box.top + 56 + 24 * i), font=self.font_small, anchor="midtop")
         self.firewall_button = None
         if button:
-            keys = t("{key} or {button}", key="F", button=pad_label("square")) if self.pad.name else "F"
-            label = self.font.render(f"{t('Allow it now')} ({keys})", True, (15, 18, 24))
+            keys = t("hud.key_or_button", key="F", button=pad_label("square")) if self.pad.name else "F"
+            label = self.font.render(f"{t("hud.allow_it_now")} ({keys})", True, (15, 18, 24))
             rect = label.get_rect(midtop=(box.centerx, box.bottom - 76)).inflate(28, 12)
             pygame.draw.rect(self.screen, (120, 190, 255), rect, border_radius=6)
             self.screen.blit(label, label.get_rect(center=rect.center))
             self.firewall_button = rect
-            note = self.firewall_status or t("Asks for administrator permission, then allows only the drone's ports")
+            note = self.firewall_status or t("hud.asks_for_administrator_permission_then")
             self.text(note, (box.centerx, rect.bottom + 8), (170, 170, 170), self.font_small, "midtop")
 
     def draw_land_failed(self):
         sw, sh = self.screen.get_size()
         keys, pad = self.settings["keys"], self.settings["pad"]
-        stick = t("right stick") if self.settings["flight"]["move_stick"] == "left" else t("left stick")
+        stick = t("hud.right_stick") if self.settings["flight"]["move_stick"] == "left" else t("hud.left_stick")
         emergency = key_label(keys["emergency"])
         if self.pad.name:
-            emergency = t("{key} or {button}", key=emergency,
+            emergency = t("hud.key_or_button", key=emergency,
                           button=f"{pad_label(pad['emergency_1'])} + {pad_label(pad['emergency_2'])}")
-        lines = [t("Landing didn't work {count} times.", count=self.land_fails),
-                 t("Fly it down slowly yourself ({key} / {stick} down),", key=key_label(keys["down"]), stick=stick),
-                 t("then when it's just above the ground (under ~20 cm)"),
-                 t("stop the motors with EMERGENCY: {keys}", keys=emergency)]
+        lines = [t("hud.landing_didnt_work_count_times", count=self.land_fails),
+                 t("hud.fly_it_down_slowly_yourself_key_stick", key=key_label(keys["down"]), stick=stick),
+                 t("hud.then_when_its_just_above_the_ground"),
+                 t("hud.stop_the_motors_with_emergency_keys", keys=emergency)]
         box = pygame.Rect(0, 0, min(sw - 20, 640), 70 + 24 * len(lines))
         box.midtop = (sw // 2, 200)  # below the flight data panel
         self.panel(box, 200)
         pygame.draw.rect(self.screen, (240, 70, 60), box, 3)
-        self.text(t("LANDING FAILED"), (box.centerx, box.top + 12), (240, 70, 60), self.font_big, "midtop")
+        self.text(t("hud.landing_failed"), (box.centerx, box.top + 12), (240, 70, 60), self.font_big, "midtop")
         for i, line in enumerate(lines):
             self.text(line, (box.centerx, box.top + 56 + 24 * i), font=self.font_small, anchor="midtop")
 
@@ -422,7 +422,7 @@ class HudDrawing:
     def help_keys(self):
         k = key_label(self.settings["keys"]["help"])
         menu = self.settings["pad"]["menu"]
-        return t("{key} or {button}", key=k, button=pad_label(menu)) if self.pad.name and menu else k
+        return t("hud.key_or_button", key=k, button=pad_label(menu)) if self.pad.name and menu else k
 
     def draw_top_bar(self, blink, now):
         drone, st = self.tello, self.tello.state
@@ -446,13 +446,13 @@ class HudDrawing:
             temp = (st.get("templ", 0) + st.get("temph", 0)) / 2
             self.text(f"{temp:.0f}°C", (x, 7), (240, 70, 60) if temp > HOT_TEMP else (235, 235, 235))
         elif drone.blocked:
-            self.dot_text(t("BLOCKED BY FIREWALL"), x, (240, 70, 60), filled=blink)
+            self.dot_text(t("hud.blocked_by_firewall"), x, (240, 70, 60), filled=blink)
         else:
-            self.dot_text(t("SEARCHING FOR TELLO"), x, (240, 200, 60), filled=blink)
+            self.dot_text(t("hud.searching_for_tello"), x, (240, 200, 60), filled=blink)
         right = sw - 10
         right = self.text(t(SPEED_LABELS[self.speed_idx]).upper(), (right, 7), (120, 190, 255),
                           anchor="topright").left - 18
-        device = t("touch") if self.input_device() == "touch" else self.pad.name or t("keyboard")
+        device = t("hud.touch") if self.input_device() == "touch" else self.pad.name or t("hud.keyboard")
         right = self.text(device, (right, 7), (180, 180, 180), self.font_small,
                           "topright").left - 18
         if self.video.recording:

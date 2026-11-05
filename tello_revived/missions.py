@@ -22,22 +22,22 @@ from tello_revived.paths import data_dir
 
 MISSIONS_DIR = data_dir() / "missions"
 # the word in a file -> how a step shows it (translated)
-MOVES = {"forward": N_("forward"), "back": N_("back"), "left": N_("left"), "right": N_("right"),
-         "up": N_("up"), "down": N_("down")}
+MOVES = {"forward": N_("common.forward"), "back": N_("common.back"), "left": N_("common.left"), "right": N_("common.right"),
+         "up": N_("missions.up"), "down": N_("missions.down")}
 MIN_MOVE, MAX_MOVE = 20, 500  # cm: what the Tello accepts in one command; longer moves are split
 MAX_WAIT = 60  # s: the drone lands by itself after 15 s without commands, so waits keep it awake
 
 # Ready-made missions, short and safe enough for a first try: (name, what it does, steps)
 PRESETS = [
-    (N_("Look around"), N_("Turns on the spot, 360 degrees, taking 8 photos. It doesn't move away"),
+    (N_("missions.look_around"), N_("missions.turns_on_the_spot_360_degrees_taking_8"),
      "photo\n" + "turn right 45\nphoto\n" * 7 + "turn right 45\n"),
-    (N_("360° video"), N_("Records a video while it turns on the spot, 360 degrees"),
+    (N_("missions.video_360"), N_("missions.records_a_video_while_it_turns_on_the"),
      "video start\nwait 1\nturn right 360\nwait 1\nvideo stop\n"),
-    (N_("Up and down"), N_("Climbs 1 m, takes a photo, and comes back down"),
+    (N_("missions.up_and_down"), N_("missions.climbs_1_m_takes_a_photo_and_comes_back"),
      "speed 0.3\nup 1\nwait 1\nphoto\ndown 1\n"),
-    (N_("Out and back"), N_("Flies 2 m forward and back to where it started. Needs 2.5 m of space ahead"),
+    (N_("missions.out_and_back"), N_("missions.flies_2_m_forward_and_back_to_where_it"),
      "speed 0.5\nforward 2\nturn right 180\nforward 2\nturn right 180\n"),
-    (N_("Small square"), N_("A 1 m square with a photo at each corner. Needs 1.5 m ahead and to the right"),
+    (N_("missions.small_square"), N_("missions.a_1_m_square_with_a_photo_at_each_corner"),
      "speed 0.5\n" + "photo\nforward 1\nturn right 90\n" * 4),
 ]
 
@@ -61,9 +61,9 @@ def parse(text):
         try:
             steps += _parse_step(words)
         except MissionError as e:
-            raise MissionError(t("Line {line}: {problem}", line=number, problem=e)) from None
+            raise MissionError(t("missions.line_line_problem", line=number, problem=e)) from None
     if not steps:
-        raise MissionError(t("No steps in it"))
+        raise MissionError(t("missions.no_steps_in_it"))
     return steps
 
 
@@ -71,9 +71,9 @@ def _number(word, lo, hi, unit):
     try:
         value = float(word.replace(",", "."))
     except ValueError:
-        raise MissionError(t("'{word}' isn't a number", word=word)) from None
+        raise MissionError(t("missions.word_isnt_a_number", word=word)) from None
     if not lo <= value <= hi:
-        raise MissionError(t("{value} is outside {lo} to {hi} {unit}", value=word, lo=lo, hi=hi, unit=unit))
+        raise MissionError(t("missions.value_is_outside_lo_to_hi_unit", value=word, lo=lo, hi=hi, unit=unit))
     return value
 
 
@@ -84,7 +84,7 @@ def _parse_step(words):
         # the Tello takes 20-500 cm per command: split, keeping every piece at least 20 cm
         pieces = -(-cm // MAX_MOVE)
         sizes = [cm // pieces + (i < cm % pieces) for i in range(pieces)]
-        return [Step("move", t("{direction} {metres} m", direction=t(MOVES[what]), metres=f"{size / 100:g}"),
+        return [Step("move", t("missions.direction_metres_m", direction=t(MOVES[what]), metres=f"{size / 100:g}"),
                      f"{what} {size}") for size in sizes]
     if what == "turn" and len(args) == 2 and args[0] in ("left", "right"):
         degrees = round(_number(args[1], 1, 3600, "°"))
@@ -92,23 +92,23 @@ def _parse_step(words):
         steps = []
         while degrees > 0:
             part = min(degrees, 360)
-            steps.append(Step("move", t("turn {direction} {degrees}°", direction=t(MOVES[args[0]]), degrees=part),
+            steps.append(Step("move", t("missions.turn_direction_degrees", direction=t(MOVES[args[0]]), degrees=part),
                               f"{command} {part}"))
             degrees -= part
         return steps
     if what == "speed" and len(args) == 1:
         speed = _number(args[0], 0.1, 1, "m/s")
-        return [Step("move", t("speed {speed} m/s", speed=f"{speed:g}"), f"speed {round(speed * 100)}")]
+        return [Step("move", t("missions.speed_speed_m_s", speed=f"{speed:g}"), f"speed {round(speed * 100)}")]
     if what == "wait" and len(args) == 1:
         seconds = _number(args[0], 0, MAX_WAIT, "s")
-        return [Step("wait", t("wait {seconds} s", seconds=f"{seconds:g}"), seconds=seconds)]
+        return [Step("wait", t("missions.wait_seconds_s", seconds=f"{seconds:g}"), seconds=seconds)]
     if what == "photo" and not args:
-        return [Step("photo", t("photo"))]
+        return [Step("photo", t("missions.photo"))]
     if what == "video" and args in (["start"], ["stop"]):
-        return [Step(f"video {args[0]}", t("start video") if args[0] == "start" else t("stop video"))]
+        return [Step(f"video {args[0]}", t("missions.start_video") if args[0] == "start" else t("missions.stop_video"))]
     if what == "land" and not args:
-        return [Step("land", t("land"))]
-    raise MissionError(t("don't know '{step}'", step=" ".join(words)))
+        return [Step("land", t("missions.land"))]
+    raise MissionError(t("missions.dont_know_step", step=" ".join(words)))
 
 
 def mission_files():
@@ -140,7 +140,7 @@ class MissionActions:
         try:
             steps = load(path)
         except MissionError as e:
-            return self.tello.log(t("Mission {name}: {problem}", name=path.stem, problem=e))
+            return self.tello.log(t("missions.mission_name_problem", name=path.stem, problem=e))
         self._start_mission(path.stem, steps)
 
     def start_preset(self, number):
@@ -150,12 +150,12 @@ class MissionActions:
 
     def _start_mission(self, name, steps):
         if self.mission:
-            return self.tello.log(t("A mission is already running"))
+            return self.tello.log(t("missions.a_mission_is_already_running"))
         if not self.tello.flying or self.landing:
-            return self.tello.log(t("Take off first, then start the mission"))
+            return self.tello.log(t("missions.take_off_first_then_start_the_mission"))
         self.mission, self.mission_step = (name, steps), 0
         self.mission_stopped = False
-        self.tello.log(t("Mission {name}: {count} steps", name=name, count=len(steps)))
+        self.tello.log(t("missions.mission_name_count_steps", name=name, count=len(steps)))
         threading.Thread(target=self._fly_mission, daemon=True).start()
 
     def stop_mission(self, reason):
@@ -164,7 +164,7 @@ class MissionActions:
         self.mission_stopped = True
         if self.mission_moving:
             self.tello.send("stop")  # hover now, instead of finishing the move (SDK 2.0 and later)
-        self.tello.log(t("Mission stopped: {reason}", reason=reason))
+        self.tello.log(t("missions.mission_stopped_reason", reason=reason))
 
     def _fly_mission(self):
         name, steps = self.mission
@@ -174,7 +174,7 @@ class MissionActions:
                     return
                 self.mission_step = i
                 if not self.tello.flying:
-                    return self.tello.log(t("Mission stopped: the drone isn't flying"))
+                    return self.tello.log(t("missions.mission_stopped_the_drone_isnt_flying"))
                 if step.kind == "move":
                     self.mission_moving = True
                     try:
@@ -184,8 +184,8 @@ class MissionActions:
                     if self.mission_stopped:
                         return
                     if reply != "ok":
-                        self.tello.log(t("Mission stopped at step {step} ({what}): {reply}", step=i + 1,
-                                         what=step.label, reply=reply or t("no reply")))
+                        self.tello.log(t("missions.mission_stopped_at_step_step_what_reply", step=i + 1,
+                                         what=step.label, reply=reply or t("common.no_reply")))
                         self.alert("error")
                         return
                 elif step.kind == "wait":  # hovering; the app's rc keeps the drone awake meanwhile
@@ -204,7 +204,7 @@ class MissionActions:
                     self.mission = None
                     return self.land()
             if not self.mission_stopped:
-                self.tello.log(t("Mission {name} done", name=name))
+                self.tello.log(t("missions.mission_name_done", name=name))
         finally:
             if self.mission_recording and self.video.recording:
                 self.toggle_record()  # ended early: don't leave the recording running
@@ -218,6 +218,6 @@ class MissionActions:
             return None
         name, steps = self.mission
         step = min(self.mission_step, len(steps) - 1)
-        return t("{name}: step {step}/{count} - {what}", name=name, step=step + 1, count=len(steps),
+        return t("missions.name_step_step_count_what", name=name, step=step + 1, count=len(steps),
                  what=steps[step].label)
 

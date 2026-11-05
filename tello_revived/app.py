@@ -96,7 +96,7 @@ class App(FlightActions, MissionActions, HudDrawing):
         if wifi.available():
             threading.Thread(target=self._watch_wifi, daemon=True).start()
         self.new_release = None  # (tag, url) of a newer release, once found
-        self.update_state = t("Not checked")
+        self.update_state = t("app.not_checked")
         self.checking_updates = False
         self.ask_about_updates = self.settings["app"]["check_updates"] is None  # first run: ask
         self.update_buttons = {}  # "yes"/"no" -> where the question's buttons are drawn
@@ -133,7 +133,7 @@ class App(FlightActions, MissionActions, HudDrawing):
 
     def cycle_speed(self, idx=None):
         self.speed_idx = (self.speed_idx + 1) % len(SPEED_NAMES) if idx is None else idx
-        self.tello.log(t("Speed: {speed}", speed=t(SPEED_LABELS[self.speed_idx]).upper()))
+        self.tello.log(t("common.speed_value", speed=t(SPEED_LABELS[self.speed_idx]).upper()))
 
     def toggle_help(self):
         self.menu.toggle("Help")
@@ -158,14 +158,14 @@ class App(FlightActions, MissionActions, HudDrawing):
     def camera_off_reason(self):
         mode = self.settings["power"]["video"]
         if mode == "off":
-            return t("Camera is off (Settings > Video & Power)")
+            return t("app.camera_is_off_settings_video_power")
         if not self.tello.want_video():
-            return t("Camera starts at takeoff")
-        return t("No video from the drone")
+            return t("app.camera_starts_at_takeoff")
+        return t("app.no_video_from_the_drone")
 
     def photo(self):
         if not self.camera_live():
-            return self.tello.log(t("No photo: {reason}", reason=self.camera_off_reason()))
+            return self.tello.log(t("app.no_photo_reason", reason=self.camera_off_reason()))
         folder = self.media_dir()
         path = folder / f"photo_{stamp()}.png"
         n = 2
@@ -174,17 +174,17 @@ class App(FlightActions, MissionActions, HudDrawing):
             n += 1
         size, pitch, rgb = self.video.snapshot()  # full size, not the window-sized picture
         pygame.image.save(rgb_surface(size, pitch, rgb), str(path))
-        self.tello.log(t("Saved {file}", file=path.name))
+        self.tello.log(t("common.saved_file", file=path.name))
 
     def toggle_record(self):
         if self.video.recording:
             self.video.stop_recording()
-            self.tello.log(t("Recording stopped - saving..."))
+            self.tello.log(t("app.recording_stopped_saving"))
         elif not self.camera_live():
-            self.tello.log(t("Not recording: {reason}", reason=self.camera_off_reason()))
+            self.tello.log(t("app.not_recording_reason", reason=self.camera_off_reason()))
         else:
             self.video.start_recording(self.media_dir() / f"video_{stamp()}.h264")
-            self.tello.log(t("Recording"))
+            self.tello.log(t("app.recording"))
 
     def media_dir(self):
         """Where photos and recordings go: the folder chosen in settings, or the default one."""
@@ -194,14 +194,14 @@ class App(FlightActions, MissionActions, HudDrawing):
     def choose_media_dir(self):
         """Ask for a new photos and videos folder with the system's folder dialog."""
         if not folder_picker.available():
-            return self.tello.log(t("No folder dialog on this system: set media_dir in config.json"))
+            return self.tello.log(t("app.no_folder_dialog_on_this_system_set"))
         if self.fullscreen:
             self.toggle_fullscreen()  # the dialog would open behind a fullscreen window
         # in a thread, so the drone keeps getting stick commands while the dialog is open
         threading.Thread(target=self._pick_media_dir, daemon=True).start()
 
     def _pick_media_dir(self):
-        chosen = folder_picker.pick_folder(t("Folder for Tello Revived photos and videos"), self.media_dir())
+        chosen = folder_picker.pick_folder(t("app.folder_for_tello_revived_photos_and"), self.media_dir())
         if chosen:
             self.set_media_dir(chosen)
 
@@ -214,17 +214,17 @@ class App(FlightActions, MissionActions, HudDrawing):
             probe.write_bytes(b"")
             probe.unlink()
         except OSError as e:
-            return self.tello.log(t("Can't save to {folder}: {error}", folder=path, error=e.strerror or e))
+            return self.tello.log(t("app.cant_save_to_folder_error", folder=path, error=e.strerror or e))
         self.settings["files"]["media_dir"] = str(path) if folder else ""
         self.settings.save()
-        self.tello.log(t("Photos and videos now go to {folder}", folder=path))
+        self.tello.log(t("app.photos_and_videos_now_go_to_folder", folder=path))
 
     def switch_camera(self):
         """Tello EDU / RoboMaster TT: switch the video between the front and the downward camera."""
         if self.settings["drone"]["model"] not in ("edu", "tt"):
-            return self.tello.log(t("Only the Tello EDU and RoboMaster TT have a downward camera (Flight > Drone model)"))
+            return self.tello.log(t("app.only_the_tello_edu_and_robomaster_tt"))
         if not self.tello.connected:
-            return self.tello.log(t("Not connected"))
+            return self.tello.log(t("common.not_connected"))
         threading.Thread(target=self._switch_camera, args=(not self.camera_down,), daemon=True).start()
 
     def _switch_camera(self, down):
@@ -232,9 +232,9 @@ class App(FlightActions, MissionActions, HudDrawing):
         reply = self.tello.query(f"downvision {int(down)}", 2.0)
         if reply == "ok":
             self.camera_down = down
-            self.tello.log(t("Camera: down") if down else t("Camera: front"))
+            self.tello.log(t("app.camera_down") if down else t("app.camera_front"))
         else:
-            self.tello.log(t("The drone didn't switch cameras ({reply}) - its firmware may be too old", reply=reply or t("no reply")))
+            self.tello.log(t("app.the_drone_didnt_switch_cameras_reply_its", reply=reply or t("common.no_reply")))
 
     def distance_units(self):
         """(factor from metres, name) for heights, from HUD > Units."""
@@ -254,32 +254,32 @@ class App(FlightActions, MissionActions, HudDrawing):
         """Linux: add Tello Revived to the applications menu, or remove it if it's there."""
         if desktop.installed():
             desktop.remove()
-            self.tello.log(t("Removed from the applications menu"))
+            self.tello.log(t("app.removed_from_the_applications_menu"))
         elif problem := desktop.add():
-            self.tello.log(t("Couldn't add to the applications menu: {problem}", problem=problem))
+            self.tello.log(t("app.couldnt_add_to_the_applications_menu", problem=problem))
         else:
-            self.tello.log(t("Added to the applications menu"))
+            self.tello.log(t("app.added_to_the_applications_menu"))
 
     def check_for_updates(self):
         """Ask GitHub for the latest release, in the background (at start, or from About)."""
         if self.checking_updates:
             return
         self.checking_updates = True
-        self.update_state = t("Checking for updates...")
+        self.update_state = t("app.checking_for_updates")
         threading.Thread(target=self._check_updates, daemon=True).start()
 
     def _check_updates(self):
         latest = updates.latest_release()
         self.checking_updates = False
         if not latest:
-            self.update_state = t("Couldn't check for updates (offline?)")
+            self.update_state = t("app.couldnt_check_for_updates_offline")
         elif updates.is_newer(latest[0]):
             self.new_release = latest
-            self.update_state = t("{version} is available", version=latest[0])
+            self.update_state = t("app.version_is_available", version=latest[0])
             if not self.tello.flying:  # never a message while flying; About shows it anyway
-                self.tello.log(t("Tello Revived {version} is available - see Settings > About", version=latest[0]))
+                self.tello.log(t("app.tello_revived_version_is_available_see", version=latest[0]))
         else:
-            self.update_state = t("Up to date (v{version})", version=VERSION)
+            self.update_state = t("app.up_to_date_v_version", version=VERSION)
 
     def update_question_open(self):
         """The first-run question is on screen. Never while flying, so it can't lock the controls in the air."""
@@ -320,7 +320,7 @@ class App(FlightActions, MissionActions, HudDrawing):
                 and self.drone_wifi in seen
                 and self.current_wifi != self.drone_wifi and now - self.last_rejoin > 10):
             self.last_rejoin = now
-            self.tello.log(t("Wi-Fi moved away from {network} - rejoining it", network=self.drone_wifi))
+            self.tello.log(t("app.wi_fi_moved_away_from_network_rejoining", network=self.drone_wifi))
             self._connect_wifi(self.drone_wifi)
 
     def connect_wifi(self):
@@ -329,30 +329,30 @@ class App(FlightActions, MissionActions, HudDrawing):
             return
         ssid = self.drone_networks[0]
         self.wifi_connecting = True
-        self.wifi_status = t("Connecting to {network}...", network=ssid)
+        self.wifi_status = t("app.connecting_to_network", network=ssid)
         threading.Thread(target=self._connect_wifi, args=(ssid,), daemon=True).start()
 
     def _connect_wifi(self, ssid):
         problem = wifi.connect(ssid)
         self.wifi_connecting = False
         if problem:
-            self.wifi_status = t("Couldn't connect to {network}: {problem}", network=ssid, problem=problem)
+            self.wifi_status = t("app.couldnt_connect_to_network_problem", network=ssid, problem=problem)
         else:
             self.wifi_status = None
             self.current_wifi = ssid
             self.drone_networks = []
-            self.tello.log(t("Connected to {network}", network=ssid))
+            self.tello.log(t("app.connected_to_network", network=ssid))
 
     def allow_firewall(self):
         """Ask the system (with its admin prompt) to let the drone's telemetry and video in."""
         if not firewall.can_allow():
-            return self.tello.log(t("Can't change the firewall from here - see the steps on screen"))
+            return self.tello.log(t("app.cant_change_the_firewall_from_here_see"))
         if self.firewall_asking:
             return
         if self.fullscreen:
             self.toggle_fullscreen()  # the prompt would open behind a fullscreen window
         self.firewall_asking = True
-        self.firewall_status = t("Waiting for your answer to the admin prompt...")
+        self.firewall_status = t("app.waiting_for_your_answer_to_the_admin")
         threading.Thread(target=self._allow_firewall, daemon=True).start()
 
     def _allow_firewall(self):
@@ -361,8 +361,8 @@ class App(FlightActions, MissionActions, HudDrawing):
         except OSError:
             ok = False
         self.firewall_asking = False
-        self.firewall_status = (t("Allowed - waiting for the drone's telemetry...") if ok
-                                else t("Not changed (cancelled or failed) - you can try again"))
+        self.firewall_status = (t("app.allowed_waiting_for_the_drones_telemetry") if ok
+                                else t("app.not_changed_cancelled_or_failed_you_can"))
 
     def toggle_fullscreen(self):
         if ANDROID:
@@ -443,7 +443,7 @@ class App(FlightActions, MissionActions, HudDrawing):
         if self.quit_after_land or not self.tello.flying or not self.settings["flight"]["land_on_quit"]:
             return False
         self.quit_after_land = True
-        self.tello.log(t("Landing before quit ({key} again to quit now)", key=key_label(self.settings['keys']['quit'])))
+        self.tello.log(t("app.landing_before_quit_key_again_to_quit", key=key_label(self.settings['keys']['quit'])))
         self.land()
         return True
 
@@ -492,9 +492,9 @@ class App(FlightActions, MissionActions, HudDrawing):
         pause_for_landing = self.landing and self.settings["flight"]["retry_landing"]
         if pause_for_landing and not idle:
             self.landing = False
-            self.tello.log(t("Landing cancelled by stick input"))
+            self.tello.log(t("app.landing_cancelled_by_stick_input"))
         if self.mission and not idle:
-            self.stop_mission(t("stick moved"))
+            self.stop_mission(t("app.reason_stick_moved"))
         if idle and self.mission_moving:
             return  # rc would cut the mission's move short
         if idle and (pause_for_landing or now < self.takeoff_until or now < self.flip_until):
@@ -516,7 +516,7 @@ class App(FlightActions, MissionActions, HudDrawing):
                 elif ev.type in (pygame.JOYDEVICEADDED, pygame.JOYDEVICEREMOVED):
                     self.pad.rescan()
                     set_pad_style(self.settings["hud"]["button_names"], self.pad.name)  # Xbox or PlayStation names
-                    self.tello.log(t("Gamepad: {name}", name=self.pad.name) if self.pad.name else t("Gamepad disconnected"))
+                    self.tello.log(t("app.gamepad_name", name=self.pad.name) if self.pad.name else t("app.gamepad_disconnected"))
                 elif ev.type == pygame.KEYDOWN:
                     self.held_scans.add(ev.scancode)
                     running = self.on_key(ev)
@@ -561,7 +561,7 @@ class App(FlightActions, MissionActions, HudDrawing):
             self.quit_after_land = False
             if not self.tello.flying:
                 return False
-            self.tello.log(t("Quit cancelled - the drone is still flying"))
+            self.tello.log(t("app.quit_cancelled_the_drone_is_still_flying"))
         self.check_battery()
         if self.tello.connected:  # for rejoining the Wi-Fi: was it in the air when it went quiet?
             self.drone_seen, self.lost_while_flying = time.monotonic(), self.tello.flying

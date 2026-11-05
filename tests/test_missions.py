@@ -5,6 +5,7 @@ from conftest import connect, messages, wait_until
 
 from tello_revived import missions
 from tello_revived.drone import THROW_AND_GO
+from tello_revived.i18n import t
 
 
 def commands(text):
@@ -12,7 +13,7 @@ def commands(text):
 
 
 def preset(name):
-    return [n for n, _, _ in missions.PRESETS].index(name)
+    return [t(n) for n, _, _ in missions.PRESETS].index(name)
 
 
 def fly(app):
@@ -95,14 +96,14 @@ def test_a_refused_step_ends_the_mission_with_the_reason(app):
 
 def test_missions_page_shows_the_ready_made_ones_then_yours(app):
     app.menu.open("Missions")
-    labels = [row.label for row in app.menu.rows()]
+    labels = [t(row.label) for row in app.menu.rows()]
     assert labels[labels.index("Ready-made") + 1:][:5] == ["Look around", "360° video", "Up and down", "Out and back",
                                                           "Small square"]
     assert "None yet: write one as a .txt file in the missions folder" in labels  # nothing written for you
     write_mission("garden", "forward 1\nturn left 90")
     write_mission("broken", "forward lots")
     app.menu._missions = (0.0, [])  # read the folder again now
-    labels = [row.label for row in app.menu.rows()]
+    labels = [t(row.label) for row in app.menu.rows()]
     assert "garden  (2 steps)" in labels
     assert "broken  (can't fly: see hint)" in labels
 
