@@ -11,6 +11,10 @@ def commands(text):
     return [step.command for step in missions.parse(text) if step.command]
 
 
+def preset(name):
+    return [n for n, _, _ in missions.PRESETS].index(name)
+
+
 def fly(app):
     connect(app)
     app.fake.state.update(h=100, tof=100)
@@ -92,7 +96,8 @@ def test_a_refused_step_ends_the_mission_with_the_reason(app):
 def test_missions_page_shows_the_ready_made_ones_then_yours(app):
     app.menu.open("Missions")
     labels = [row.label for row in app.menu.rows()]
-    assert labels[labels.index("Ready-made") + 1:][:4] == ["Look around", "Up and down", "Out and back", "Small square"]
+    assert labels[labels.index("Ready-made") + 1:][:5] == ["Look around", "360° video", "Up and down", "Out and back",
+                                                          "Small square"]
     assert "None yet: write one as a .txt file in the missions folder" in labels  # nothing written for you
     write_mission("garden", "forward 1\nturn left 90")
     write_mission("broken", "forward lots")
@@ -114,7 +119,7 @@ def test_ready_made_missions_are_short_and_end_where_they_started():
 
 def test_a_ready_made_mission_flies(app):
     fly(app)
-    app.start_preset(1)  # Up and down
+    app.start_preset(preset("Up and down"))
     assert wait_until(app, lambda: "Mission Up and down done" in messages(app), timeout=10)
     sent = [c for c in app.fake.received if c.split()[0] in ("speed", "up", "down")]
     assert sent == ["speed 30", "up 100", "down 100"]
@@ -135,3 +140,26 @@ def test_robomaster_tt_uses_throwfly(app):
     app.throw_and_go()
     assert wait_until(app, lambda: "throwfly" in app.fake.received)
     assert not app.fake.binary
+
+
+def test_360_video_records_while_it_turns(app):
+    fly(app)
+    assert wait_until(app, app.camera_live, timeout=10), "no video from the fake drone"
+    app.start_preset(preset("360° video"))
+    assert wait_until(app, lambda: app.video.recording)
+    assert wait_until(app, lambda: "Mission 360° video done" in messages(app), timeout=10)
+    assert "cw 360" in app.fake.received
+    assert not app.video.recording
+
+
+def test_a_recording_the_mission_started_stops_if_you_stop_the_mission(app):
+    app.fake.handlers["cw"] = lambda fake, addr: fake.reply_later(addr, "ok", 5.0)  # a slow turn
+    fly(app)
+    assert wait_until(app, app.camera_live, timeout=10)
+    app.start_preset(preset("360° video"))
+    assert wait_until(app, lambda: app.mission_moving)
+    assert app.video.recording
+    app.held_scans.add(app.settings["keys"]["forward"])  # the pilot takes over
+    assert wait_until(app, lambda: not app.mission, timeout=8)
+    app.held_scans.clear()
+    assert not app.video.recording

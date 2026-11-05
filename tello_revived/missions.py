@@ -6,6 +6,7 @@ A mission file has one step per line (distances in metres, turns in degrees):
     turn right 90      or turn left
     speed 0.5          metres a second for the moves after it (0.1 to 1)
     photo
+    video start        and video stop: a recording (stopped too if the mission ends early)
     wait 2             seconds, hovering
     land
 
@@ -30,6 +31,8 @@ MAX_WAIT = 60  # s: the drone lands by itself after 15 s without commands, so wa
 PRESETS = [
     (N_("Look around"), N_("Turns on the spot, 360 degrees, taking 8 photos. It doesn't move away"),
      "photo\n" + "turn right 45\nphoto\n" * 7 + "turn right 45\n"),
+    (N_("360° video"), N_("Records a video while it turns on the spot, 360 degrees"),
+     "video start\nwait 1\nturn right 360\nwait 1\nvideo stop\n"),
     (N_("Up and down"), N_("Climbs 1 m, takes a photo, and comes back down"),
      "speed 0.3\nup 1\nwait 1\nphoto\ndown 1\n"),
     (N_("Out and back"), N_("Flies 2 m forward and back to where it started. Needs 2.5 m of space ahead"),
@@ -101,6 +104,8 @@ def _parse_step(words):
         return [Step("wait", t("wait {seconds} s", seconds=f"{seconds:g}"), seconds=seconds)]
     if what == "photo" and not args:
         return [Step("photo", t("photo"))]
+    if what == "video" and args in (["start"], ["stop"]):
+        return [Step(f"video {args[0]}", t("start video") if args[0] == "start" else t("stop video"))]
     if what == "land" and not args:
         return [Step("land", t("land"))]
     raise MissionError(t("don't know '{step}'", step=" ".join(words)))
@@ -128,6 +133,7 @@ class MissionActions:
     mission = None  # (name, [Step]) while one runs
     mission_step = 0
     mission_moving = False  # a move command is out: no rc until it's answered
+    mission_recording = False  # the mission started the recording that's running
 
     def start_mission(self, path):
         """Fly one of your missions (a .txt file in the missions folder)."""
@@ -188,14 +194,23 @@ class MissionActions:
                         time.sleep(0.05)
                 elif step.kind == "photo":
                     self.photo()
+                elif step.kind == "video start" and not self.video.recording:
+                    self.toggle_record()
+                    self.mission_recording = self.video.recording
+                elif step.kind == "video stop" and self.video.recording:
+                    self.toggle_record()
+                    self.mission_recording = False
                 elif step.kind == "land":
                     self.mission = None
                     return self.land()
             if not self.mission_stopped:
                 self.tello.log(t("Mission {name} done", name=name))
         finally:
+            if self.mission_recording and self.video.recording:
+                self.toggle_record()  # ended early: don't leave the recording running
             self.mission = None
             self.mission_moving = False
+            self.mission_recording = False
 
     def mission_status(self):
         """'name: step 2/9 - forward 1 m', or None."""

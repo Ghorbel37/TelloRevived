@@ -429,5 +429,9 @@
   "Out and back": "Ida y vuelta",
   "Flies 2 m forward and back to where it started. Needs 2.5 m of space ahead": "Avanza 2 m y vuelve a donde empezó. Necesita 2,5 m libres delante",
   "Small square": "Cuadrado pequeño",
-  "A 1 m square with a photo at each corner. Needs 1.5 m ahead and to the right": "Un cuadrado de 1 m con una foto en cada esquina. Necesita 1,5 m delante y a la derecha"
+  "A 1 m square with a photo at each corner. Needs 1.5 m ahead and to the right": "Un cuadrado de 1 m con una foto en cada esquina. Necesita 1,5 m delante y a la derecha",
+  "360° video": "Vídeo 360°",
+  "Records a video while it turns on the spot, 360 degrees": "Graba un vídeo mientras gira en el sitio, 360 grados",
+  "start video": "empezar vídeo",
+  "stop video": "parar vídeo"
 }
