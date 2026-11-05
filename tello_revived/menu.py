@@ -228,7 +228,14 @@ class Menu:
                          hint=N_("The drone hovers where it is"))]
         else:
             rows.append(Row("info", N_("Take off, then pick a mission. Moving a stick stops it.")))
-        for path, steps in self.mission_list():
+        rows.append(Row("text", N_("Ready-made")))
+        for number, (name, what, _) in enumerate(missions.PRESETS):
+            rows.append(Row("button", name, fn=lambda n=number: self.run_preset(n), hint=what))
+        rows.append(Row("text", N_("Your missions")))
+        files = self.mission_list()
+        if not files:
+            rows.append(Row("info", N_("None yet: write one as a .txt file in the missions folder")))
+        for path, steps in files:
             if isinstance(steps, str):  # a problem in the file
                 rows.append(Row("button", t("{name}  (can't fly: see hint)", name=path.stem),
                                 fn=lambda p=path: self.run_mission(p), hint=steps))
@@ -237,13 +244,18 @@ class Menu:
                 rows.append(Row("button", t("{name}  ({count} steps)", name=path.stem, count=len(steps)),
                                 fn=lambda p=path: self.run_mission(p), hint=preview))
         rows.append(Row("button", N_("Open the missions folder"), fn=lambda: webbrowser.open(missions.MISSIONS_DIR.as_uri()),
-                        hint=N_("Add or edit missions: one .txt file each, see square.txt")))
+                        hint=N_("One .txt file per mission, one step per line: see the user guide")))
         return rows
 
     def run_mission(self, path):
         self.app.start_mission(path)
         if self.app.mission:
             self.close()  # watch it fly
+
+    def run_preset(self, number):
+        self.app.start_preset(number)
+        if self.app.mission:
+            self.close()
 
     def show_graph(self, flight):
         self.graph = flight

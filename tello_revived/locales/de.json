@@ -374,7 +374,6 @@
   "Open the missions folder": "Missionsordner öffnen",
   "Stop the mission": "Mission stoppen",
   "Take off, then pick a mission. Moving a stick stops it.": "Heb ab und wähle eine Mission. Ein Stick-Ausschlag stoppt sie.",
-  "Add or edit missions: one .txt file each, see square.txt": "Missionen anlegen oder ändern: je eine .txt-Datei, siehe square.txt",
   "The drone hovers where it is": "Die Drohne schwebt auf der Stelle",
   "{name}  (can't fly: see hint)": "{name}  (geht nicht: siehe Hinweis)",
   "{name}  ({count} steps)": "{name}  ({count} Schritte)",
@@ -418,5 +417,17 @@
   "How gamepad buttons are named; Auto goes by the gamepad connected": "Wie die Gamepad-Tasten heißen; Auto nach dem verbundenen Gamepad",
   "Power on the drone and connect to its Wi-Fi (TELLO-XXXXXX)": "Schalte die Drohne ein und verbinde dich mit ihrem WLAN (TELLO-XXXXXX)",
   "PlayStation": "PlayStation",
-  "Xbox": "Xbox"
+  "Xbox": "Xbox",
+  "Ready-made": "Fertige Missionen",
+  "Your missions": "Deine Missionen",
+  "None yet: write one as a .txt file in the missions folder": "Noch keine: schreib eine als .txt-Datei in den Missionsordner",
+  "One .txt file per mission, one step per line: see the user guide": "Eine .txt-Datei pro Mission, ein Schritt pro Zeile: siehe Anleitung",
+  "Look around": "Rundumblick",
+  "Turns on the spot, 360 degrees, taking 8 photos. It doesn't move away": "Dreht sich auf der Stelle um 360 Grad und macht 8 Fotos. Sie fliegt nicht weg",
+  "Up and down": "Hoch und runter",
+  "Climbs 1 m, takes a photo, and comes back down": "Steigt 1 m, macht ein Foto und kommt wieder runter",
+  "Out and back": "Hin und zurück",
+  "Flies 2 m forward and back to where it started. Needs 2.5 m of space ahead": "Fliegt 2 m vorwärts und zurück zum Start. Braucht 2,5 m Platz nach vorne",
+  "Small square": "Kleines Quadrat",
+  "A 1 m square with a photo at each corner. Needs 1.5 m ahead and to the right": "Ein 1-m-Quadrat mit einem Foto an jeder Ecke. Braucht 1,5 m nach vorne und rechts"
 }

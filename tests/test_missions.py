@@ -89,14 +89,35 @@ def test_a_refused_step_ends_the_mission_with_the_reason(app):
     assert app.fake.received.count("forward 100") == 1
 
 
-def test_missions_page_lists_files_and_their_problems(app):
+def test_missions_page_shows_the_ready_made_ones_then_yours(app):
     app.menu.open("Missions")
-    assert "square  (13 steps)" in [row.label for row in app.menu.rows()]  # the example, for an empty folder
+    labels = [row.label for row in app.menu.rows()]
+    assert labels[labels.index("Ready-made") + 1:][:4] == ["Look around", "Up and down", "Out and back", "Small square"]
+    assert "None yet: write one as a .txt file in the missions folder" in labels  # nothing written for you
+    write_mission("garden", "forward 1\nturn left 90")
     write_mission("broken", "forward lots")
     app.menu._missions = (0.0, [])  # read the folder again now
     labels = [row.label for row in app.menu.rows()]
-    assert "square  (13 steps)" in labels
+    assert "garden  (2 steps)" in labels
     assert "broken  (can't fly: see hint)" in labels
+
+
+def test_ready_made_missions_are_short_and_end_where_they_started():
+    for name, what, text in missions.PRESETS:
+        steps = missions.parse(text)
+        turns = sum(int(s.command.split()[1]) for s in steps if s.command and s.command.split()[0] in ("cw", "ccw"))
+        assert turns % 360 == 0, name  # facing the way it started
+        assert not any(s.kind == "land" for s in steps), name  # you land it yourself
+        moves = [s.command.split() for s in steps if s.command and s.command.split()[0] in missions.MOVES]
+        assert all(int(cm) <= 200 for _, cm in moves), name  # never far from you
+
+
+def test_a_ready_made_mission_flies(app):
+    fly(app)
+    app.start_preset(1)  # Up and down
+    assert wait_until(app, lambda: "Mission Up and down done" in messages(app), timeout=10)
+    sent = [c for c in app.fake.received if c.split()[0] in ("speed", "up", "down")]
+    assert sent == ["speed 30", "up 100", "down 100"]
 
 
 def test_throw_and_go_sends_the_app_packet_and_notices_the_flight(app):

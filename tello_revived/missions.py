@@ -26,22 +26,17 @@ MOVES = {"forward": N_("forward"), "back": N_("back"), "left": N_("left"), "righ
 MIN_MOVE, MAX_MOVE = 20, 500  # cm: what the Tello accepts in one command; longer moves are split
 MAX_WAIT = 60  # s: the drone lands by itself after 15 s without commands, so waits keep it awake
 
-EXAMPLE = """# A small square, with a photo at each corner. Start it with the drone in the air,
-# with at least 1.5 m of free space in front and to the right.
-speed 0.5
-photo
-forward 1
-turn right 90
-photo
-forward 1
-turn right 90
-photo
-forward 1
-turn right 90
-photo
-forward 1
-turn right 90
-"""
+# Ready-made missions, short and safe enough for a first try: (name, what it does, steps)
+PRESETS = [
+    (N_("Look around"), N_("Turns on the spot, 360 degrees, taking 8 photos. It doesn't move away"),
+     "photo\n" + "turn right 45\nphoto\n" * 7 + "turn right 45\n"),
+    (N_("Up and down"), N_("Climbs 1 m, takes a photo, and comes back down"),
+     "speed 0.3\nup 1\nwait 1\nphoto\ndown 1\n"),
+    (N_("Out and back"), N_("Flies 2 m forward and back to where it started. Needs 2.5 m of space ahead"),
+     "speed 0.5\nforward 2\nturn right 180\nforward 2\nturn right 180\n"),
+    (N_("Small square"), N_("A 1 m square with a photo at each corner. Needs 1.5 m ahead and to the right"),
+     "speed 0.5\n" + "photo\nforward 1\nturn right 90\n" * 4),
+]
 
 
 class MissionError(ValueError):
@@ -112,14 +107,10 @@ def _parse_step(words):
 
 
 def mission_files():
-    """The missions folder's .txt files, sorted; the example is written the first time."""
+    """Your own missions: the missions folder's .txt files, sorted."""
     try:
         MISSIONS_DIR.mkdir(parents=True, exist_ok=True)
-        files = sorted(MISSIONS_DIR.glob("*.txt"))
-        if not files:
-            (MISSIONS_DIR / "square.txt").write_text(EXAMPLE, encoding="utf-8")
-            files = [MISSIONS_DIR / "square.txt"]
-        return files
+        return sorted(MISSIONS_DIR.glob("*.txt"))
     except OSError:
         return []
 
@@ -139,17 +130,26 @@ class MissionActions:
     mission_moving = False  # a move command is out: no rc until it's answered
 
     def start_mission(self, path):
-        if self.mission:
-            return self.tello.log(t("A mission is already running"))
-        if not self.tello.flying or self.landing:
-            return self.tello.log(t("Take off first, then start the mission"))
+        """Fly one of your missions (a .txt file in the missions folder)."""
         try:
             steps = load(path)
         except MissionError as e:
             return self.tello.log(t("Mission {name}: {problem}", name=path.stem, problem=e))
-        self.mission, self.mission_step = (path.stem, steps), 0
+        self._start_mission(path.stem, steps)
+
+    def start_preset(self, number):
+        """Fly one of the ready-made missions (PRESETS)."""
+        name, _, text = PRESETS[number]
+        self._start_mission(t(name), parse(text))
+
+    def _start_mission(self, name, steps):
+        if self.mission:
+            return self.tello.log(t("A mission is already running"))
+        if not self.tello.flying or self.landing:
+            return self.tello.log(t("Take off first, then start the mission"))
+        self.mission, self.mission_step = (name, steps), 0
         self.mission_stopped = False
-        self.tello.log(t("Mission {name}: {count} steps", name=path.stem, count=len(steps)))
+        self.tello.log(t("Mission {name}: {count} steps", name=name, count=len(steps)))
         threading.Thread(target=self._fly_mission, daemon=True).start()
 
     def stop_mission(self, reason):

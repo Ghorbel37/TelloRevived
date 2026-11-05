@@ -100,7 +100,18 @@ A mission is a short route the drone flies by itself. Take off, open **Settings 
 
 **Moving any stick stops the mission** and the drone hovers, so you're back in control straight away. Landing and the emergency stop work as usual.
 
-Missions are text files in the missions folder (**Settings → Missions → Open the missions folder**), one step per line:
+Four come ready to fly:
+
+| Mission | What the drone does | Space it needs |
+|---|---|---|
+| **Look around** | Turns on the spot, 360°, taking 8 photos | None: it stays where it is |
+| **Up and down** | Climbs 1 m, takes a photo, comes back down | 1 m above |
+| **Out and back** | Flies 2 m forward and back, facing the way it started | 2.5 m ahead |
+| **Small square** | A 1 m square, with a photo at each corner | 1.5 m ahead and to the right |
+
+Each ends where it started, still flying, so you land it yourself. **Look around** is the one to try first.
+
+You can also write your own, as text files in the missions folder (**Settings → Missions → Open the missions folder**), one step per line:
 
 ```
 speed 0.5          # metres a second for the moves after it (0.1 to 1)
@@ -113,7 +124,7 @@ land
 
 Anything after `#` is ignored. Moves longer than 5 m are split, because the Tello takes 0.2 m to 5 m per command. Each step waits until the drone reports it's done. If the drone refuses one (for example, too close to the ceiling), the mission stops and says why.
 
-The first time, the folder gets `square.txt`: a 1 m square with a photo at each corner. Try it somewhere with space, and expect drift: the Tello positions itself with its downward camera, so it's most accurate over a textured floor in good light, and much less over plain or shiny floors.
+Expect some drift: the Tello positions itself with its downward camera, so it's most accurate over a textured floor in good light, and much less over plain or shiny floors.
 
 ## Landing
 
