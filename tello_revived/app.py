@@ -20,7 +20,7 @@ from tello_revived.menu import Menu
 from tello_revived.sounds import Sounds
 from tello_revived import VERSION, desktop, firewall, folder_picker, i18n, updates, wifi
 from tello_revived.paths import ICON_PATH, MEDIA_DIR
-from tello_revived.settings import SPEED_NAMES, Settings
+from tello_revived.settings import SPEED_LABELS, SPEED_NAMES, Settings
 from tello_revived.video import Video
 
 RC_HZ = 20
@@ -106,7 +106,7 @@ class App(FlightActions, HudDrawing):
 
     def cycle_speed(self, idx=None):
         self.speed_idx = (self.speed_idx + 1) % len(SPEED_NAMES) if idx is None else idx
-        self.tello.log(t("Speed: {speed}", speed=t(SPEED_NAMES[self.speed_idx]).upper()))
+        self.tello.log(t("Speed: {speed}", speed=t(SPEED_LABELS[self.speed_idx]).upper()))
 
     def toggle_help(self):
         self.menu.toggle("Help")

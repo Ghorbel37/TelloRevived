@@ -15,8 +15,10 @@ from tello_revived.paths import MEDIA_DIR
 from tello_revived.settings import DRONE_MODELS, KEY_ACTIONS, PAD_ACTIONS, help_rows, stream_settings_supported
 
 STREAM_KEYS = ("resolution", "stream_fps", "bitrate")  # SDK 3.0 only
-TABS = [N_("Help"), N_("Keyboard"), N_("Gamepad"), N_("HUD"), N_("Flight"), N_("Video & Power"),
-        N_("Flights"), N_("About")]
+TABS = ["Help", "Keyboard", "Gamepad", "HUD", "Flight", "Video & Power", "Flights", "About"]
+TAB_LABELS = {"Help": N_("Help"), "Keyboard": N_("Keyboard"), "Gamepad": N_("Gamepad"), "HUD": N_("HUD"),
+              "Flight": N_("Flight"), "Video & Power": N_("Video & Power"), "Flights": N_("Flights"),
+              "About": N_("About")}  # shown
 
 ACCENT = (120, 190, 255)
 YELLOW = (240, 200, 60)
@@ -314,7 +316,7 @@ class Menu:
     def reset(self, section):
         self.settings.reset(section)
         self.app.on_setting_changed(section, None)
-        self.app.tello.log(t("{page} reset to defaults", page=t(TABS[self.tab])))
+        self.app.tello.log(t("{page} reset to defaults", page=t(TAB_LABELS[TABS[self.tab]])))
 
     def activate(self, row, direction=1):
         s = self.settings
@@ -512,7 +514,7 @@ class Menu:
         self.tab_rects = []
         x = box.left + 16
         for i, name in enumerate(TABS):
-            name = t(name)
+            name = t(TAB_LABELS[name])
             img = app.font_small.render(name, True, (255, 255, 255))
             rect = pygame.Rect(x, box.top + 12, img.get_width() + 20, 28)
             if i == self.tab:

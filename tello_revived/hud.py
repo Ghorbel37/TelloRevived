@@ -11,7 +11,8 @@ from tello_revived import battery, firewall, wifi
 from tello_revived.flight import HOT_TEMP
 from tello_revived.i18n import N_, t
 from tello_revived.labels import key_label, pad_label
-from tello_revived.settings import SPEED_NAMES
+from tello_revived.flight import DIRECTIONS
+from tello_revived.settings import SPEED_LABELS
 
 MONO = "consolas,dejavusansmono,menlo,couriernew"  # first one installed wins
 BAR_H = 30  # height of the button guide at the bottom
@@ -190,7 +191,7 @@ class HudDrawing:
                 dirs = [("↑", N_("forward")), ("↓", N_("back")), ("←", N_("left")), ("→", N_("right"))]
                 items = [(f"D-pad {arrow}", t("Flip {direction}", direction=t(what)), amber) for arrow, what in dirs]
             else:
-                items = [(k(a), t("Flip {direction}", direction=t(a)), amber) for a in ("forward", "back", "left", "right")]
+                items = [(k(a), t("Flip {direction}", direction=t(DIRECTIONS[a])), amber) for a in DIRECTIONS]
             bat = drone.state.get("bat", 0)
             items.append(("!", t("needs > 50% battery") if bat > 50 else
                           t("battery {battery}% - too low to flip", battery=f"{bat:.0f}"), red))
@@ -200,7 +201,7 @@ class HudDrawing:
             if self.landing or self.land_failed:
                 items.append((emergency, t("EMERGENCY stop"), red))
             items += [(b("land"), t("Land"), None),
-                      (speed, t("Speed: {speed}", speed=t(SPEED_NAMES[self.speed_idx])), None),
+                      (speed, t("Speed: {speed}", speed=t(SPEED_LABELS[self.speed_idx])), None),
                       *self.camera_items(b),
                       (b("flip"), t("Hold: flips"), None)]
             if self.settings["drone"]["model"] in ("edu", "tt"):
@@ -419,7 +420,7 @@ class HudDrawing:
         else:
             self.dot_text(t("SEARCHING FOR TELLO"), x, (240, 200, 60), filled=blink)
         right = sw - 10
-        right = self.text(t(SPEED_NAMES[self.speed_idx]).upper(), (right, 7), (120, 190, 255),
+        right = self.text(t(SPEED_LABELS[self.speed_idx]).upper(), (right, 7), (120, 190, 255),
                           anchor="topright").left - 18
         right = self.text(self.pad.name or t("keyboard"), (right, 7), (180, 180, 180), self.font_small,
                           "topright").left - 18

@@ -11,6 +11,8 @@ HOT_TEMP = 85  # degrees C: shown in red, and a warning before takeoff (Tellos o
 LAND_STALL = 4.0  # seconds without descending before a landing attempt counts as failed
 THROW_WINDOW = 5.0  # seconds the drone waits to be thrown
 
+DIRECTIONS = {"forward": N_("forward"), "back": N_("back"), "left": N_("left"), "right": N_("right")}  # shown
+
 
 class FlightActions:
     """Part of App: the commands that make the drone take off, land and flip."""
@@ -169,7 +171,7 @@ class FlightActions:
         self.tello.log(t("EMERGENCY - motors stopped"))
 
     def flip(self, d):
-        name = {"f": N_("forward"), "b": N_("back"), "l": N_("left"), "r": N_("right")}[d]
+        name = DIRECTIONS[{"f": "forward", "b": "back", "l": "left", "r": "right"}[d]]
         bat = self.tello.state.get("bat", 0)
         if not self.tello.flying:
             return self.tello.log(t("Flips only work in the air"))
