@@ -92,7 +92,7 @@ def _parse_step(words):
         steps = []
         while degrees > 0:
             part = min(degrees, 360)
-            steps.append(Step("move", t("turn {direction} {degrees}°", direction=t(args[0]), degrees=part),
+            steps.append(Step("move", t("turn {direction} {degrees}°", direction=t(MOVES[args[0]]), degrees=part),
                               f"{command} {part}"))
             degrees -= part
         return steps

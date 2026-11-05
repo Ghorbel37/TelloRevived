@@ -9,7 +9,8 @@ from tello_revived.i18n import N_, t
 from tello_revived.labels import key_label, pad_label
 from tello_revived.paths import CONFIG_PATH
 
-SPEED_NAMES = [N_("slow"), N_("normal"), N_("fast")]
+SPEED_NAMES = ["slow", "normal", "fast"]  # in the setting names (speed_slow...)
+SPEED_LABELS = [N_("slow"), N_("normal"), N_("fast")]  # shown
 
 # Keyboard bindings are scancodes (physical key positions), so they work on any layout.
 DEFAULTS = {
