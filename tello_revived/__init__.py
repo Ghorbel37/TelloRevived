@@ -9,5 +9,5 @@ os.environ.setdefault("SDL_VIDEO_WAYLAND_WMCLASS", "tello-revived")
 # Android: SDL would offer the phone's tilt sensor as a joystick, which would fly the drone
 os.environ.setdefault("SDL_ACCELEROMETER_AS_JOYSTICK", "0")
 
-VERSION = "0.10.3"
+VERSION = "0.10.4"
 REPO_URL = "https://github.com/Ghorbel37/TelloRevived"
