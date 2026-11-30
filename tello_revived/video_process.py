@@ -26,7 +26,7 @@ from collections import deque
 import av
 
 from tello_revived import video
-from tello_revived.video import CatchUp, Video
+from tello_revived.video import CatchUp, Video, clock, frame_rate
 
 SLOT = 1280 * 960 * 3  # bytes: room for one RGB frame (the Tello sends 960x720)
 CONVERT_THREADS = 4  # FFmpeg threads converting each frame to RGB
@@ -111,7 +111,7 @@ class ProcessVideo(Video):
             native = (int(words[7]), int(words[8]))
             start = slot * SLOT
             data = bytes(self.memory[start:start + pitch * h])
-            now = time.monotonic()
+            now = clock()
             with self.lock:
                 self.frame = ((w, h), pitch, data)
                 self.frame_received = received
@@ -222,10 +222,10 @@ def _child(memory, cmds, msgs):
             frame_times = deque(maxlen=30)
             fps = 0.0
             catch_up = CatchUp()
-            done = shown = time.monotonic()
+            done = shown = clock()
             stats = {"frames": 0, "skipped": 0, "decode": 0.0, "convert": 0.0, "since": done}
             for packet in container.demux(stream):
-                received = time.monotonic()
+                received = clock()
                 if not commands():
                     return
                 behind = catch_up.behind(received, done)
@@ -234,9 +234,9 @@ def _child(memory, cmds, msgs):
                 try:
                     frames = packet.decode()
                 except Exception:
-                    done = time.monotonic()
+                    done = clock()
                     continue
-                decoded = time.monotonic()
+                decoded = clock()
                 stats["decode"] += decoded - received
                 for f in frames:
                     stats["frames"] += 1
@@ -253,14 +253,13 @@ def _child(memory, cmds, msgs):
                     if len(data) > SLOT:
                         continue
                     memory[slot * SLOT:slot * SLOT + len(data)] = data
-                    shown = time.monotonic()
+                    shown = clock()
                     frame_times.append(shown)
-                    if len(frame_times) > 1:
-                        fps = (len(frame_times) - 1) / (frame_times[-1] - frame_times[0])
+                    fps = frame_rate(frame_times) or fps
                     send(f"f {slot} {size[0]} {size[1]} {plane.line_size} {received} {fps} {f.width} {f.height}")
                     slot = 1 - slot
                     stats["convert"] += shown - decoded
-                done = time.monotonic()
+                done = clock()
                 catch_up.took(done - received)
                 if done - stats["since"] > 5:  # in the phone's log, like Video._loop
                     n = max(1, stats["frames"])

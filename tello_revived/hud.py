@@ -13,6 +13,7 @@ from tello_revived.i18n import N_, t
 from tello_revived.labels import key_label, pad_label
 from tello_revived.flight import DIRECTIONS
 from tello_revived.settings import SPEED_LABELS
+from tello_revived.video import clock
 
 MONO = "consolas,dejavusansmono,menlo,couriernew"  # first one installed wins
 BAR_H = 30  # height of the button guide at the bottom
@@ -70,11 +71,11 @@ class HudDrawing:
             self.frame_surface = rgb_surface(*frame)
             self.shown_frame_id = fid
             # the app's part of the video delay: packet received -> on screen (smoothed)
-            delay = time.monotonic() - self.video.frame_received
+            delay = clock() - self.video.frame_received
             self.app_delay = delay if self.app_delay is None else 0.9 * self.app_delay + 0.1 * delay
         self.screen.fill((12, 14, 18))
         if self.frame_surface and (not self.tello.want_video()
-                                   or time.monotonic() - self.video.frame_time > STALE_VIDEO):
+                                   or self.video.frame_age() > STALE_VIDEO):
             # stream stopped or link dropped: forget the old picture, so it doesn't flash up at the
             # next takeoff (a new frame replaces it as soon as one arrives)
             self.frame_surface = None
@@ -108,7 +109,7 @@ class HudDrawing:
             elif not drone.want_video():
                 self.text(t("hud.video_starts_at_takeoff"), (sw // 2, sh // 2 - 80), (160, 160, 160),
                           self.font, "center")
-            elif now - self.video.frame_time > 2:
+            elif self.video.frame_age() > 2:
                 self.text(t("hud.no_video"), (sw // 2, sh // 2 - 80), (240, 200, 60), self.font_big, "center")
             if hud["attitude"]:
                 self.draw_attitude(area.center, st)
@@ -132,7 +133,7 @@ class HudDrawing:
                 self.text(t("hud.low_battery_land"), (sw // 2, 80), (240, 70, 60), self.font_big, "midtop")
             if hud["video_fps"] and self.video.fps:
                 label = f"{self.video.fps:.0f} fps"
-                if self.app_delay is not None and now - self.video.frame_time < 2:
+                if self.app_delay is not None and self.video.frame_age() < 2:
                     label += " · " + t("hud.app_delay", ms=f"{self.app_delay * 1000:.0f}")
                 self.text(label, (sw - 10, 42), (160, 160, 160), self.font_small, "topright")
 

@@ -153,7 +153,7 @@ class App(FlightActions, MissionActions, HudDrawing):
 
     def camera_live(self):
         """True while the stream is wanted and frames are actually arriving."""
-        return self.tello.want_video() and time.monotonic() - self.video.frame_time < 1.5
+        return self.tello.want_video() and self.video.frame_age() < 1.5
 
     def camera_off_reason(self):
         mode = self.settings["power"]["video"]
