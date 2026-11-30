@@ -4,6 +4,7 @@
 |---|---|
 | `tello_revived/app.py` | The app: input, camera actions and the main loop |
 | `tello_revived/flight.py` | Take off, throw & go, landing and the landing watch, flips, emergency stop, auto-land |
+| `tello_revived/missions.py` | Missions: reading the text files, and flying them step by step |
 | `tello_revived/hud.py` | Everything drawn during flight: video, flight data, button guide, warnings |
 | `tello_revived/menu.py` | Help and settings screen |
 | `tello_revived/drone.py` | The link to the drone: commands, replies, telemetry and keep-alive |

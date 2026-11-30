@@ -101,6 +101,7 @@ class FlightActions:
         return None
 
     def land(self):
+        self.stop_mission(t("flight.reason_landing"))
         self.tello.log(t("flight.landing"))
         self.tello.send("land")
         if not self.tello.flying:
@@ -165,6 +166,7 @@ class FlightActions:
         return "cancelled"
 
     def emergency(self):
+        self.stop_mission(t("flight.reason_emergency_stop"))
         for _ in range(3):
             self.tello.send("emergency")
         self.landing = self.land_failed = False

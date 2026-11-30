@@ -134,6 +134,8 @@ class HudDrawing:
 
         if bar and drone.connected and not drone.flying and not self.landing:
             self.draw_takeoff_hint()
+        if status := self.mission_status():
+            self.text(status, (sw // 2, sh // 2 + 110), (240, 200, 60), self.font, "center")
 
         if hud["messages"]:
             y = sh - 30 - bar
@@ -196,6 +198,11 @@ class HudDrawing:
             items.append(("!", t("hud.needs_50_battery") if bat > 50 else
                           t("hud.battery_battery_too_low_to_flip", battery=f"{bat:.0f}"), red))
             mode = (t("hud.mode_flip"), amber)
+        elif self.mission:
+            stick = t("hud.any_stick") if on_pad else t("hud.any_move_key")
+            items = [(stick, t("hud.stop_mission"), amber), (b("land"), t("common.land"), None),
+                     (emergency, t("hud.emergency_stop"), red)]
+            mode = (t("hud.mode_mission"), amber)
         elif drone.flying or self.taking_off:
             items = []
             if self.landing or self.land_failed:

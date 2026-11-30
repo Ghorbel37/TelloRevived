@@ -17,6 +17,7 @@ from tello_revived.hud import MONO, UNITS, HudDrawing
 from tello_revived.i18n import t
 from tello_revived.labels import key_label, set_pad_style
 from tello_revived.menu import Menu
+from tello_revived.missions import MissionActions
 from tello_revived.sounds import Sounds
 from tello_revived import VERSION, desktop, firewall, folder_picker, i18n, updates, wifi
 from tello_revived.paths import ICON_PATH, MEDIA_DIR
@@ -31,7 +32,7 @@ FLIP_DIRS = {"up": "f", "down": "b", "left": "l", "right": "r"}
 MOVE_FLIPS = {"forward": "f", "back": "b", "left": "l", "right": "r"}
 
 
-class App(FlightActions, HudDrawing):
+class App(FlightActions, MissionActions, HudDrawing):
     """The running app. Flying actions live in flight.py and drawing in hud.py; both are mixed in here."""
 
     def __init__(self):
@@ -61,6 +62,7 @@ class App(FlightActions, HudDrawing):
         self.takeoff_until = 0.0
         self.flip_until = 0.0
         self.throw_until = 0.0  # waiting to be thrown until then
+        self.mission_stopped = False
         self.quit_after_land = False
         self.held_scans = set()
         self.taking_off = False  # takeoff sent, no answer yet
@@ -462,6 +464,10 @@ class App(FlightActions, HudDrawing):
         if pause_for_landing and not idle:
             self.landing = False
             self.tello.log(t("app.landing_cancelled_by_stick_input"))
+        if self.mission and not idle:
+            self.stop_mission(t("app.reason_stick_moved"))
+        if idle and self.mission_moving:
+            return  # rc would cut the mission's move short
         if idle and (pause_for_landing or now < self.takeoff_until or now < self.flip_until):
             return  # don't let rc interrupt takeoff / landing / a flip
         if self.tello.connected:

@@ -6,6 +6,7 @@
 - [Video delay](#video-delay)
 - [Settings screen](#settings-screen)
 - [Throw & go](#throw--go)
+- [Missions](#missions)
 - [Landing](#landing)
 - [Battery and heat](#battery-and-heat)
 - [Gamepads](#gamepads)
@@ -92,6 +93,40 @@ Press **G** (or bind a gamepad button in **Settings → Gamepad**) with the dron
 
 - **RoboMaster TT:** uses the SDK's `throwfly` command.
 - **Tello and Tello EDU:** their SDK has no throw command, so the app sends the official app's own throw & go message instead. This is **experimental**: some firmware ignores it while the app is connected, and then the app says nothing happened. Keep your fingers clear of the propellers either way.
+
+## Missions
+
+A mission is a short route the drone flies by itself. Take off, open **Settings → Missions**, and pick one. The current step shows on screen, and the button guide shows **MISSION**.
+
+**Moving any stick stops the mission** and the drone hovers, so you're back in control straight away. Landing and the emergency stop work as usual.
+
+Five come ready to fly:
+
+| Mission | What the drone does | Space it needs |
+|---|---|---|
+| **Look around** | Turns on the spot, 360°, taking 8 photos | None: it stays where it is |
+| **360° video** | Records a video while it turns on the spot, 360° | None: it stays where it is |
+| **Up and down** | Climbs 1 m, takes a photo, comes back down | 1 m above |
+| **Out and back** | Flies 2 m forward and back, facing the way it started | 2.5 m ahead |
+| **Small square** | A 1 m square, with a photo at each corner | 1.5 m ahead and to the right |
+
+Each ends where it started, still flying, so you land it yourself. **Look around** or **360° video** is the one to try first.
+
+You can also write your own, as text files in the missions folder (**Settings → Missions → Open the missions folder**), one step per line:
+
+```
+speed 0.5          # metres a second for the moves after it (0.1 to 1)
+forward 1.5        # also back, left, right, up, down: metres
+turn right 90      # or turn left: degrees
+photo
+video start        # and video stop: a recording, stopped too if the mission ends early
+wait 2             # seconds, hovering
+land
+```
+
+Anything after `#` is ignored. Moves longer than 5 m are split, because the Tello takes 0.2 m to 5 m per command. Each step waits until the drone reports it's done. If the drone refuses one (for example, too close to the ceiling), the mission stops and says why.
+
+Expect some drift: the Tello positions itself with its downward camera, so it's most accurate over a textured floor in good light, and much less over plain or shiny floors.
 
 ## Landing
 
