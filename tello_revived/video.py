@@ -144,9 +144,9 @@ class Video:
         try:
             remux_to_mp4(raw, mp4)
             raw.unlink()
-            self.log(t("Saved {file}", file=mp4.name))
+            self.log(t("common.saved_file", file=mp4.name))
         except Exception as e:
-            self.log(t("Kept raw {file} (mp4 failed: {error})", file=raw.name, error=e))
+            self.log(t("video.kept_raw_file_mp4_failed_error", file=raw.name, error=e))
 
     def close(self):
         self.stop_recording()

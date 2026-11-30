@@ -7,6 +7,7 @@ import pygame
 
 from tello_revived import flights
 from tello_revived.flightlog import COLUMNS
+from tello_revived.i18n import t
 
 
 def write_log(folder, name, minutes, bat_start, bat_end, top_cm=200):
@@ -53,7 +54,7 @@ def test_flights_page_warns_when_the_battery_drains_faster(app, tmp_path):
     for day in range(6, 11):
         write_log(media, f"202610{day:02d}_120000", 4, 95, 67)  # 7% a minute
     app.menu.open("Flights")
-    labels = [r.label for r in app.menu.rows()]
+    labels = [t(r.label) for r in app.menu.rows()]
     assert "Battery use: 7.0% a minute lately, 5.0% in earlier flights" in labels
     assert "Recent flights drain the battery faster: it may be ageing" in labels
 
@@ -64,7 +65,7 @@ def test_flights_page_lists_flights_and_opens_a_graph(app, tmp_path):
     write_log(media, "20261102_101500", 3, 90, 70)
     app.menu.open("Flights")
     rows = app.menu.rows()
-    labels = [r.label for r in rows]
+    labels = [t(r.label) for r in rows]
     assert labels[0] == "2 flights"
     assert any(label.startswith("2026-11-02 10:15   2:59   max 2.") for label in labels)  # newest first
     first = next(r for r in rows if r.kind == "button")
@@ -80,7 +81,7 @@ def test_flights_page_lists_flights_and_opens_a_graph(app, tmp_path):
 
 def test_empty_flights_page_says_how_to_get_logs(app):
     app.menu.open("Flights")
-    labels = [r.label for r in app.menu.rows()]
+    labels = [t(r.label) for r in app.menu.rows()]
     assert labels[0] == "No flight logs yet."
     assert "Save flight logs" in labels[1]
 
@@ -104,7 +105,7 @@ def test_deleting_a_flight_log_takes_two_presses(app, tmp_path):
     press(app, pygame.K_DELETE)
     assert not new.exists() and old.exists()
     assert "Deleted flight_20261102_101500.csv" in [m for _, m in app.tello.log_lines]
-    assert [r.label for r in app.menu.rows()][0] == "1 flight"
+    assert [t(r.label) for r in app.menu.rows()][0] == "1 flight"
 
 
 def test_deleting_from_the_graph_with_the_gamepad(app, tmp_path):
@@ -115,4 +116,4 @@ def test_deleting_from_the_graph_with_the_gamepad(app, tmp_path):
     assert app.menu.footer() == "Press Square again to delete this flight log"
     app.menu.handle_pad("square")
     assert not log.exists() and app.menu.graph is None
-    assert app.menu.rows()[0].label == "No flight logs yet."
+    assert t(app.menu.rows()[0].label) == "No flight logs yet."

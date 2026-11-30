@@ -4,6 +4,7 @@ import pytest
 from conftest import connect, wait_until
 
 from tello_revived import desktop, sounds
+from tello_revived.i18n import t
 
 
 def test_tones_are_generated_without_sound_files():
@@ -64,7 +65,7 @@ def test_menu_entry_is_one_button_that_adds_or_removes(app, linux_home):
     def button():
         return next(r for r in app.menu.menu_entry_rows())
 
-    assert button().label == "Add to the applications menu"
+    assert t(button().label) == "Add to the applications menu"
     button().fn()
     entry = linux_home / "applications" / "tello-revived.desktop"
     icon = linux_home / "icons" / "hicolor" / "512x512" / "apps" / "tello-revived.png"
@@ -73,10 +74,10 @@ def test_menu_entry_is_one_button_that_adds_or_removes(app, linux_home):
     assert "Name=Tello Revived" in text and "Icon=tello-revived" in text and "StartupWMClass=tello-revived" in text
     assert "Exec=" in text and "-m tello_revived" in text  # running from source
 
-    assert button().label == "Remove from the applications menu"
+    assert t(button().label) == "Remove from the applications menu"
     button().fn()
     assert not entry.exists() and not icon.exists()
-    assert button().label == "Add to the applications menu"
+    assert t(button().label) == "Add to the applications menu"
 
 
 def test_no_menu_entry_button_outside_linux(app, monkeypatch):

@@ -1,9 +1,9 @@
 """Translations, read from one text file per language in tello_revived/locales/.
 
-Each file is JSON: {"_name": "Français", "English text": "translated text", ...}. Text is written in
-English in the code, wrapped in t(); a language file only lists what it translates, and anything
-missing stays in English. Placeholders like {reason} are filled in after translating, so a
-translation can put them where its grammar needs them.
+Each file is JSON: {"_name": "Français", "hud.no_video": "PAS DE VIDÉO", ...}. The code shows text
+by its key, t("hud.no_video"); en.json has every key's English text, and another language's file
+only lists what it translates: anything missing is shown in English. Placeholders like {reason} are
+filled in after translating, so a translation can put them where its grammar needs them.
 
 To add a language, copy locales/fr.json to locales/<code>.json and translate the values;
 tools/check_translations.py lists what's missing.
@@ -17,13 +17,16 @@ from pathlib import Path
 
 LOCALES = Path(__file__).resolve().parent / "locales"
 
-_strings = {}  # English -> translation, for the language in use
+_strings = {}  # key -> text, for the language in use
+_english = {}  # key -> English text (en.json), for anything the language doesn't have
 
 
 def languages():
     """[(code, name)] of the languages there are files for, English first."""
     found = [("en", "English")]
     for path in sorted(LOCALES.glob("*.json")):
+        if path.stem == "en":
+            continue
         try:
             name = json.loads(path.read_text(encoding="utf-8")).get("_name", path.stem)
         except (OSError, ValueError):
@@ -48,24 +51,33 @@ def system_language():
     return (code or "en").replace("-", "_").split("_")[0].lower() or "en"
 
 
+def _load(code):
+    try:
+        data = json.loads((LOCALES / f"{code}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}  # a language without a file
+    return {k: v for k, v in data.items() if not k.startswith("_")}
+
+
 def set_language(code):
-    """Use a language ("auto" = the computer's). Unknown languages, and English, use the code's text."""
-    global _strings
+    """Use a language ("auto" = the computer's). Unknown languages show English."""
+    global _strings, _english
     if code == "auto":
         code = system_language()
-    path = LOCALES / f"{code}.json"
-    try:
-        _strings = {k: v for k, v in json.loads(path.read_text(encoding="utf-8")).items() if not k.startswith("_")}
-    except (OSError, ValueError):
-        _strings = {}  # English, or a language without a file
+    _english = _load("en")
+    _strings = _english if code == "en" else _load(code)
 
 
-def t(text, **values):
-    """The text in the language in use, with {placeholders} filled in."""
-    text = _strings.get(text, text)
+def t(key, /, **values):  # /: a text may have its own {key} placeholder
+    """The text for a key in the language in use (or English), with {placeholders} filled in.
+    Anything that isn't a key, like a file name, comes back as it is."""
+    text = _strings.get(key) or _english.get(key, key)
     return text.format(**values) if values else text
 
 
-def N_(text):
-    """Marks text defined once (lists, tables) for translation where it's shown with t(); returns it as is."""
-    return text
+def N_(key):
+    """Marks a key kept in a list or table, for translation where it's shown with t(); returns it as is."""
+    return key
+
+
+set_language("en")  # until the app picks one

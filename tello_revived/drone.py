@@ -110,7 +110,7 @@ class Tello:
                         break
                     if accept(reply):
                         return reply
-                    self.log(t("Tello: {reply}", reply=reply))  # a reply to some other command
+                    self.log(t("drone.tello_reply", reply=reply))  # a reply to some other command
                 return None
             finally:
                 self.awaiting = False
@@ -126,7 +126,7 @@ class Tello:
             if self.awaiting:
                 self.replies.put(reply)
             else:
-                self.log(t("Tello: {reply}", reply=reply))
+                self.log(t("drone.tello_reply", reply=reply))
 
     def _state_loop(self):
         while self.running:
@@ -151,7 +151,7 @@ class Tello:
                     self.motor_time = motor_time
                 if self.blocked:
                     self.blocked = False
-                    self.log(t("Telemetry is getting through now"))
+                    self.log(t("drone.telemetry_is_getting_through_now"))
 
     def want_video(self):
         mode = self.settings["power"]["video"]
@@ -187,8 +187,7 @@ class Tello:
             reply = self.query(cmd, 2.0)
             if reply != "ok":
                 self.stream_settings_ok = False
-                self.log(t("This Tello can't change stream quality ('{command}': {reply}) - "
-                           "needs SDK 3.0 firmware, using its defaults", command=cmd, reply=reply or t("no reply")))
+                self.log(t("drone.this_tello_cant_change_stream_quality", command=cmd, reply=reply or t("common.no_reply")))
                 return
         self.stream_settings_ok = True
 
@@ -201,13 +200,13 @@ class Tello:
                     self._check_blocked()
                     continue
                 self.session = False
-                self.log(t("Link lost - reconnecting"))
+                self.log(t("drone.link_lost_reconnecting"))
             if not self.session:
                 if self.query("command", 1.0, lambda r: r == "ok"):
                     self.session = True
                     self.session_time = time.monotonic()
                     self.stream_on = None
-                    self.log(t("Tello connected"))
+                    self.log(t("drone.tello_connected"))
                     self.apply_stream_settings()
                 else:
                     time.sleep(0.5)
@@ -219,7 +218,7 @@ class Tello:
                 if self.query(cmd, 2.0, lambda r: r == "ok"):
                     self.stream_on = want
                 else:
-                    self.log(t("{command} got no reply - retrying", command=cmd))
+                    self.log(t("drone.command_got_no_reply_retrying", command=cmd))
             if self.connected and now - last_wifi > 3:
                 last_wifi = now
                 reply = self.query("wifi?", 1.0, lambda r: r.isdigit())
@@ -232,12 +231,12 @@ class Tello:
         if self.query("command", 1.0, lambda r: r == "ok"):
             if not self.blocked:
                 self.blocked = True
-                self.log(t("The drone answers, but its telemetry is blocked - check the firewall"))
+                self.log(t("drone.the_drone_answers_but_its_telemetry_is"))
             self.session_time = time.monotonic()  # check again in 3 s, without reconnecting
             time.sleep(0.5)
         else:  # it stopped answering too: switched off or out of range
             self.session = self.blocked = False
-            self.log(t("Link lost - reconnecting"))
+            self.log(t("drone.link_lost_reconnecting"))
 
     def close(self):
         self.running = False

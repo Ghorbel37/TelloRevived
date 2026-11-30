@@ -35,4 +35,4 @@ class FlightTime:
 
 def describe(minutes):
     """Short text for the top bar: '~4 min', '<1 min'."""
-    return t("<1 min") if minutes < 1 else t("~{minutes} min", minutes=f"{minutes:.0f}")
+    return t("battery.under_a_minute") if minutes < 1 else t("battery.minutes_left", minutes=f"{minutes:.0f}")

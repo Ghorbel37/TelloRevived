@@ -1,11 +1,11 @@
-"""Compare the language files with the text in the code (docs/translations.md).
+"""Compare the language files with the keys in the code (docs/translations.md).
 
     uv run python tools/check_translations.py          all languages
     uv run python tools/check_translations.py fr de    some of them
-    uv run python tools/check_translations.py --list   just the English text, one per line
+    uv run python tools/check_translations.py --list   every key and its English text
 
-Lists, for each language, the text it doesn't translate yet, entries the app no longer uses, and
-translations whose {placeholders} don't match the English. Exits with 1 if anything is wrong.
+Lists, for each language, the keys it doesn't translate yet, keys the app no longer uses, and
+translations whose {placeholders} don't match the English (en.json). Exits with 1 if anything is wrong.
 """
 
 import ast
@@ -20,7 +20,7 @@ LOCALES = PACKAGE / "locales"
 
 
 def source_texts():
-    """{English text: "file:line" where it's first used}, from every t("...") and N_("...") in the app."""
+    """{key: "file:line" where it's first used}, from every t("...") and N_("...") in the app."""
     found = {}
     for path in sorted(PACKAGE.glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"), str(path))
@@ -40,33 +40,40 @@ def placeholders(text):
         return None  # a stray { or }
 
 
+def read(code):
+    """(the whole file, {key: text} without the "_" entries)"""
+    data = json.loads((LOCALES / f"{code}.json").read_text(encoding="utf-8"))
+    return data, {k: v for k, v in data.items() if not k.startswith("_")}
+
+
 def check(code, texts):
-    """Problems with one language file, as printable lines."""
+    """Problems with one language file, as printable lines. en.json must have every key."""
     try:
-        data = json.loads((LOCALES / f"{code}.json").read_text(encoding="utf-8"))
+        data, entries = read(code)
+        english = entries if code == "en" else read("en")[1]
     except (OSError, ValueError) as e:
-        return [f"can't read {code}.json: {e}"]
+        return [f"can't read {code}.json or en.json: {e}"]
     problems = []
     if not data.get("_name"):
         problems.append('no "_name" (the language\'s name, in that language)')
-    entries = {k: v for k, v in data.items() if not k.startswith("_")}
-    for english, where in texts.items():
-        if english not in entries:
-            problems.append(f"missing ({where}): {english}")
-    for english, translated in entries.items():
-        if english not in texts:
-            problems.append(f"unused: {english}")
-        elif not isinstance(translated, str) or not translated.strip():
-            problems.append(f"empty: {english}")
-        elif placeholders(translated) != placeholders(english):
-            problems.append(f"placeholders differ: {english}  ->  {translated}")
+    for key, where in texts.items():
+        if key not in entries:
+            problems.append(f"missing ({where}): {key}  ({english.get(key, 'not in en.json either')})")
+    for key, text in entries.items():
+        if key not in texts:
+            problems.append(f"unused: {key}")
+        elif not isinstance(text, str) or not text.strip():
+            problems.append(f"empty: {key}")
+        elif key in english and placeholders(text) != placeholders(english[key]):
+            problems.append(f"placeholders differ: {key}: {english[key]}  ->  {text}")
     return problems
 
 
 def main(args):
     texts = source_texts()
     if args == ["--list"]:
-        print("\n".join(texts))
+        english = read("en")[1]
+        print("\n".join(f"{key}: {english.get(key, '?')}" for key in texts))
         return 0
     codes = args or sorted(p.stem for p in LOCALES.glob("*.json"))
     failed = False
