@@ -11,6 +11,16 @@ from tello_revived.i18n import t
 VIDEO_URL = "udp://0.0.0.0:11111?overrun_nonfatal=1&fifo_size=5000000"
 BEHIND = 0.003  # s: a packet waiting less than this after the last one was done was already there
 FRAME_TIME = 1 / 30  # s between the drone's frames
+# The clock for frame timings. Not time.monotonic: on Windows before Python 3.13 it ticks only every
+# 15.6 ms, so frames done together seemed 0 s apart (the frame rate divided by zero, and the stream
+# was dropped and reopened, seconds without video) and the catch-up misjudged what was waiting.
+clock = time.perf_counter
+
+
+def frame_rate(times):
+    """Frames a second, from when the last few frames were shown; 0 until they span some time."""
+    span = times[-1] - times[0] if len(times) > 1 else 0.0
+    return (len(times) - 1) / span if span > 0 else 0.0
 
 
 class CatchUp:
@@ -69,9 +79,9 @@ class Video:
                 stream.codec_context.thread_count = 1
                 frame_times = deque(maxlen=30)
                 catch_up = CatchUp()
-                done = time.monotonic()
+                done = clock()
                 for packet in container.demux(stream):
-                    received = time.monotonic()
+                    received = clock()
                     if not self.running:
                         break
                     behind = catch_up.behind(received, done)  # then don't convert (or draw) this one
@@ -81,9 +91,9 @@ class Video:
                     try:
                         frames = packet.decode()
                     except Exception:
-                        done = time.monotonic()
+                        done = clock()
                         continue  # corrupted packet (Wi-Fi loss) - next keyframe fixes it
-                    decoded = time.monotonic()
+                    decoded = clock()
                     for f in frames:
                         if behind and decoded - self.frame_time < 0.25:  # still show one now and then
                             with self.lock:
@@ -94,10 +104,9 @@ class Video:
                         size = self.display_size or (f.width, f.height)
                         plane = f.reformat(width=size[0], height=size[1], format="rgb24").planes[0]
                         rgb = bytes(plane)
-                        now = time.monotonic()
+                        now = clock()
                         frame_times.append(now)
-                        if len(frame_times) > 1:
-                            self.fps = (len(frame_times) - 1) / (frame_times[-1] - frame_times[0])
+                        self.fps = frame_rate(frame_times) or self.fps
                         with self.lock:
                             self.frame = (size, plane.line_size, rgb)
                             self.frame_received = received
@@ -105,12 +114,16 @@ class Video:
                             self.native_size = (f.width, f.height)
                             self.frame_id += 1
                             self.frame_time = now
-                    done = time.monotonic()
+                    done = clock()
                     catch_up.took(done - received)
             except Exception:
                 pass  # stream timed out / dropped; reopen
             finally:
                 container.close()
+
+    def frame_age(self):
+        """Seconds since the latest frame was shown (a large number before the first)."""
+        return clock() - self.frame_time
 
     def snapshot(self):
         """The latest frame at full size as ((width, height), pitch, rgb bytes), or None."""
