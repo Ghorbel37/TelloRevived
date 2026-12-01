@@ -16,7 +16,7 @@ from tello_revived.gamepad import Gamepad, shape
 from tello_revived.hud import MONO, UNITS, HudDrawing
 from tello_revived.i18n import t
 from tello_revived.labels import key_label, set_pad_style
-from tello_revived.menu import Menu
+from tello_revived.menu import TABS, Menu
 from tello_revived.missions import MissionActions
 from tello_revived.sounds import Sounds
 from tello_revived import VERSION, desktop, firewall, folder_picker, i18n, updates, wifi
@@ -115,6 +115,15 @@ class App(FlightActions, MissionActions, HudDrawing):
 
     def toggle_settings(self):
         self.menu.toggle("Keyboard")
+
+    def toggle_autopilot(self):
+        """The Autopilot page (ready-made and your own routes): opens it, or closes it if it's showing."""
+        if self.menu.is_open and self.menu.tab == TABS.index("Autopilot") and not self.menu.graph:
+            self.menu.close()
+        elif self.menu.is_open:
+            self.menu.switch_tab(TABS.index("Autopilot") - self.menu.tab)
+        else:
+            self.menu.open("Autopilot")
 
     def on_setting_changed(self, section, key):
         if section == "app" and key == "language":
@@ -369,7 +378,7 @@ class App(FlightActions, MissionActions, HudDrawing):
             return self.flip(FLIP_DIRS[b])
         actions = {"takeoff": self.takeoff, "land": self.land, "speed": self.cycle_speed,
                    "photo": self.photo, "record": self.toggle_record, "menu": self.toggle_help,
-                   "camera": self.switch_camera, "throw": self.throw_and_go}
+                   "camera": self.switch_camera, "throw": self.throw_and_go, "autopilot": self.toggle_autopilot}
         for action, fn in actions.items():
             if pad[action] == b:
                 fn()
@@ -405,7 +414,8 @@ class App(FlightActions, MissionActions, HudDrawing):
                    "speed_slow": lambda: self.cycle_speed(0), "speed_normal": lambda: self.cycle_speed(1),
                    "speed_fast": lambda: self.cycle_speed(2), "photo": self.photo,
                    "record": self.toggle_record, "help": self.toggle_help, "settings": self.toggle_settings,
-                   "fullscreen": self.toggle_fullscreen, "camera": self.switch_camera, "throw": self.throw_and_go}
+                   "fullscreen": self.toggle_fullscreen, "camera": self.switch_camera, "throw": self.throw_and_go,
+                   "autopilot": self.toggle_autopilot}
         for action, fn in actions.items():
             if keys[action] == sc:
                 fn()
@@ -503,6 +513,8 @@ class App(FlightActions, MissionActions, HudDrawing):
                         if self.update_question_open():
                             if clicked:
                                 self.answer_update_question(clicked[0] == "yes")
+                        elif ev.button == 1 and self.click_hint_bar(ev.pos):
+                            pass  # a button in the guide at the bottom
                         elif self.tello.blocked and self.firewall_button and self.firewall_button.collidepoint(ev.pos):
                             self.allow_firewall()
                         elif self.wifi_button and self.wifi_button.collidepoint(ev.pos):

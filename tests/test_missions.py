@@ -56,7 +56,7 @@ def test_mistakes_say_which_line(text, problem):
 def test_mission_flies_each_step_after_the_last_is_done(app):
     fly(app)
     app.start_mission(write_mission("route", "forward 1\nturn right 90\nwait 0.3\nback 1"))
-    assert wait_until(app, lambda: "Mission route done" in messages(app), timeout=10)
+    assert wait_until(app, lambda: "Route route done" in messages(app), timeout=10)
     sent = [c for c in app.fake.received if c.split()[0] in ("forward", "cw", "back")]
     assert sent == ["forward 100", "cw 90", "back 100"]
     assert not app.mission
@@ -65,7 +65,7 @@ def test_mission_flies_each_step_after_the_last_is_done(app):
 def test_mission_needs_the_drone_in_the_air(app):
     connect(app)
     app.start_mission(write_mission("route", "forward 1"))
-    assert messages(app)[-1] == "Take off first, then start the mission"
+    assert messages(app)[-1] == "Take off first, then start the route"
     assert not app.mission
 
 
@@ -78,7 +78,7 @@ def test_moving_a_stick_stops_the_mission_and_the_drone(app):
     wait_until(app, lambda: False, timeout=0.5)
     assert len(app.fake.rc) == rc_before  # no rc while it moves: it would cut the move short
     app.held_scans.add(app.settings["keys"]["forward"])
-    assert wait_until(app, lambda: "Mission stopped: stick moved" in messages(app))
+    assert wait_until(app, lambda: "Autopilot stopped: stick moved" in messages(app))
     app.held_scans.clear()
     assert wait_until(app, lambda: "stop" in app.fake.received)  # hover now
     assert wait_until(app, lambda: not app.mission, timeout=5)
@@ -89,17 +89,17 @@ def test_a_refused_step_ends_the_mission_with_the_reason(app):
     app.fake.handlers["up"] = lambda fake, addr: "error Out of range"
     fly(app)
     app.start_mission(write_mission("route", "forward 1\nup 2\nforward 1"))
-    assert wait_until(app, lambda: any("Mission stopped at step 2 (up 2 m): error Out of range" in m
+    assert wait_until(app, lambda: any("Autopilot stopped at step 2 (up 2 m): error Out of range" in m
                                        for m in messages(app)), timeout=10)
     assert app.fake.received.count("forward 100") == 1
 
 
 def test_missions_page_shows_the_ready_made_ones_then_yours(app):
-    app.menu.open("Missions")
+    app.menu.open("Autopilot")
     labels = [t(row.label) for row in app.menu.rows()]
     assert labels[labels.index("Ready-made") + 1:][:5] == ["Look around", "360° video", "Up and down", "Out and back",
                                                           "Small square"]
-    assert "None yet: write one as a .txt file in the missions folder" in labels  # nothing written for you
+    assert "None yet: write one as a .txt file in the routes folder" in labels  # nothing written for you
     write_mission("garden", "forward 1\nturn left 90")
     write_mission("broken", "forward lots")
     app.menu._missions = (0.0, [])  # read the folder again now
@@ -121,7 +121,7 @@ def test_ready_made_missions_are_short_and_end_where_they_started():
 def test_a_ready_made_mission_flies(app):
     fly(app)
     app.start_preset(preset("Up and down"))
-    assert wait_until(app, lambda: "Mission Up and down done" in messages(app), timeout=10)
+    assert wait_until(app, lambda: "Route Up and down done" in messages(app), timeout=10)
     sent = [c for c in app.fake.received if c.split()[0] in ("speed", "up", "down")]
     assert sent == ["speed 30", "up 100", "down 100"]
 
@@ -148,7 +148,7 @@ def test_360_video_records_while_it_turns(app):
     assert wait_until(app, app.camera_live, timeout=10), "no video from the fake drone"
     app.start_preset(preset("360° video"))
     assert wait_until(app, lambda: app.video.recording)
-    assert wait_until(app, lambda: "Mission 360° video done" in messages(app), timeout=10)
+    assert wait_until(app, lambda: "Route 360° video done" in messages(app), timeout=10)
     assert "cw 360" in app.fake.received
     assert not app.video.recording
 

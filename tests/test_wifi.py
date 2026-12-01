@@ -62,7 +62,7 @@ def test_connect_button_appears_and_joins_the_network(app, monkeypatch):
     assert wait_until(app, lambda: app.drone_networks == ["TELLO-5A3C21"])
     screen_text(app)
     assert app.wifi_button is not None  # drawn, and clickable
-    assert app.hint_items()[1][0] == ("C", "Connect to TELLO-5A3C21", None)
+    assert app.hint_items()[1][0][:2] == ("C", "Connect to TELLO-5A3C21")
 
     app.on_pad_button("square")
     assert wait_until(app, lambda: joined == ["TELLO-5A3C21"])

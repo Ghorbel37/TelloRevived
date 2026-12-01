@@ -34,13 +34,13 @@ Nothing needs installing. A few notes the first time:
 
 - **Live video**, windowed or fullscreen, with photos and mp4 recordings.
 - **Flight HUD:** battery, Wi-Fi, altitude, speed, heading, horizon line and stick positions. Each element can be turned off.
-- **Button guide** at the bottom showing only the buttons that matter right now.
+- **Button guide** at the bottom showing only the buttons that matter right now, and you can click them.
 - **Gamepad and keyboard** at the same time. Keys follow their position, so WASD becomes ZQSD on AZERTY keyboards.
 - **Everything rebindable**, including the sticks, with speeds, stick feel and landing behaviour adjustable.
 - **Minutes of flight left** in the top bar, measured from how fast your battery is dropping.
 - **Flight logs and graphs:** see each flight's height, battery and speed, and how your battery is ageing.
 - **Landing help** and **battery saving**: video only while flying, and auto-land at a battery level you choose.
-- **Missions:** short routes from a text file (forward 1 m, turn 90°, photo...) that the drone flies by itself.
+- **Autopilot:** short routes, ready-made or from a text file (forward 1 m, turn 90°, photo...), that the drone flies by itself. One key (N) or button (R2) away while flying.
 - **Throw & go:** toss the drone to launch it (experimental on the Tello and EDU).
 - **English, French, Spanish and German**, following your computer's language. [Adding another](docs/translations.md) takes one text file.
 
@@ -57,6 +57,7 @@ Nothing needs installing. A few notes the first time:
 | Flip | `Left Ctrl` + move key | L1 + D-pad |
 | **Emergency motor stop** | `Backspace` | **Select + Start** |
 | Help / settings | `H` / `O` | Start |
+| Autopilot page | `N` | R2 |
 
 The bar at the bottom shows the buttons for what the drone is doing right now:
 

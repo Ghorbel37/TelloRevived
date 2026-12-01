@@ -24,11 +24,11 @@ DEFAULTS = {
         "speed_slow": pygame.KSCAN_1, "speed_normal": pygame.KSCAN_2, "speed_fast": pygame.KSCAN_3,
         "help": pygame.KSCAN_H, "settings": pygame.KSCAN_O,
         "fullscreen": pygame.KSCAN_F11, "quit": pygame.KSCAN_ESCAPE, "camera": pygame.KSCAN_V,
-        "throw": pygame.KSCAN_G,
+        "throw": pygame.KSCAN_G, "autopilot": pygame.KSCAN_N,
     },
     "pad": {
         "takeoff": "triangle", "land": "cross", "speed": "circle", "photo": "r1", "record": "square",
-        "flip": "l1", "precision": "l2", "menu": "start", "camera": None, "throw": None,
+        "flip": "l1", "precision": "l2", "menu": "start", "camera": None, "throw": None, "autopilot": "r2",
         "emergency_1": "select", "emergency_2": "start",
     },
     "hud": {
@@ -82,7 +82,7 @@ KEY_ACTIONS = [
     ("emergency", N_("settings.emergency_motor_stop")),
     ("photo", N_("common.photo")), ("record", N_("settings.start_stop_recording")), ("speed", N_("settings.cycle_speed_mode")),
     ("speed_slow", N_("settings.speed_slow")), ("speed_normal", N_("settings.speed_normal")), ("speed_fast", N_("settings.speed_fast")),
-    ("help", N_("common.help")), ("settings", N_("common.settings")), ("fullscreen", N_("settings.fullscreen")), ("quit", N_("common.quit")),
+    ("help", N_("common.help")), ("settings", N_("common.settings")), ("autopilot", N_("menu.missions")), ("fullscreen", N_("settings.fullscreen")), ("quit", N_("common.quit")),
     ("camera", N_("settings.front_down_camera_edu_tt")),
 ]
 
@@ -90,7 +90,7 @@ PAD_ACTIONS = [
     ("takeoff", N_("common.take_off")), ("throw", N_("common.throw_go")), ("land", N_("common.land")), ("speed", N_("settings.cycle_speed_mode")),
     ("photo", N_("common.photo")), ("record", N_("settings.start_stop_recording")),
     ("flip", N_("settings.flip_hold_d_pad")), ("precision", N_("settings.precision_hold")),
-    ("menu", N_("settings.help_settings")), ("camera", N_("settings.front_down_camera_edu_tt")),
+    ("menu", N_("settings.help_settings")), ("autopilot", N_("menu.missions")), ("camera", N_("settings.front_down_camera_edu_tt")),
     ("emergency_1", N_("settings.emergency_button_1")), ("emergency_2", N_("settings.emergency_button_2_press_both")),
 ]
 
@@ -159,6 +159,7 @@ def help_rows(settings):
         (N_("settings.flip"), t("settings.key_move_key", key=k["flip"]), t("settings.button_d_pad", button=p["flip"])),
         (N_("settings.emergency_motor_stop"), k["emergency"], f"{p['emergency_1']} + {p['emergency_2']}"),
         (N_("settings.help_settings"), f"{k['help']} / {k['settings']}", p["menu"]),
+        (N_("menu.missions"), k["autopilot"], p["autopilot"]),
         (N_("settings.front_down_camera_edu_tt"), k["camera"], p["camera"]),
         (N_("settings.fullscreen"), k["fullscreen"], "-"),
         (N_("settings.quit_lands_first"), k["quit"], "-"),

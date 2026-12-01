@@ -24,10 +24,15 @@ UNITS = {
     "imperial": (3.28084, "ft", 2.23694, "mph", 3.28084, "ft/s"),
 }
 STALE_VIDEO = 1.0  # seconds without frames before the last picture is dropped
+CLICK_AGAIN = 1.5  # seconds: clicking Emergency stop in the button guide needs a second click within this
 
 
 class HudDrawing:
     """Part of App: drawing. Reads the app's state directly; the settings screen is in menu.py."""
+
+    hint_rects = []  # [(rect, click)]: the buttons the guide at the bottom drew, for mouse clicks
+    showing_hand = False  # the mouse pointer is a hand (over one of them)
+    emergency_clicked = 0.0  # when Emergency stop was first clicked in the guide
 
     def text(self, s, pos, color=(235, 235, 235), font=None, anchor="topleft"):
         font = font or self.font
@@ -151,10 +156,12 @@ class HudDrawing:
         if self.land_failed and drone.flying:
             self.draw_land_failed()
 
+        self.hint_rects = []
         if self.menu.is_open:
             self.menu.draw()
         elif bar:
             self.draw_hint_bar()
+        self.hand_cursor(any(r.collidepoint(pygame.mouse.get_pos()) for r, _ in self.hint_rects))
 
         self.update_buttons = {}
         if self.update_question_open():  # on top of everything, until it's answered
@@ -173,7 +180,9 @@ class HudDrawing:
         return None
 
     def hint_items(self):
-        """(mode, [(button, what, colour)]) for the bottom bar, most important first."""
+        """(mode, [(button, what, colour, click)]) for the bottom bar, most important first.
+
+        click is what a mouse click on that button does (None: nothing, like the hold-to-flip one)."""
         drone, keys, pad = self.tello, self.settings["keys"], self.settings["pad"]
         k = lambda a: key_label(keys[a]) if keys[a] is not None else None
         p = lambda a: pad_label(pad[a]) if pad[a] else None
@@ -183,63 +192,72 @@ class HudDrawing:
         if on_pad:
             emergency = f"{p('emergency_1')} + {p('emergency_2')}" if pad["emergency_1"] and pad["emergency_2"] else None
             speed = p("speed")
-            help_items = [(p("menu"), t("hud.help_settings"), None)]
+            help_items = [(p("menu"), t("hud.help_settings"), None, self.toggle_help)]
         else:
             emergency = k("emergency")
             speed = " ".join(filter(None, (k("speed_slow"), k("speed_normal"), k("speed_fast")))) or k("speed")
-            help_items = [(k("help"), t("common.help"), None), (k("settings"), t("common.settings"), None)]
+            help_items = [(k("help"), t("common.help"), None, self.toggle_help),
+                          (k("settings"), t("common.settings"), None, self.toggle_settings)]
+        autopilot = (b("autopilot"), t("menu.missions"), None, self.toggle_autopilot)
+        stop = (emergency, t("hud.emergency_stop"), red, self.click_emergency)
+        quit_item = (k("quit"), t("common.quit"), None, lambda: pygame.event.post(pygame.event.Event(pygame.QUIT)))
 
         if drone.flying and (flip := self.flip_held()):
             if flip == "pad":
                 dirs = [("↑", N_("common.forward")), ("↓", N_("common.back")), ("←", N_("common.left")), ("→", N_("common.right"))]
-                items = [(f"D-pad {arrow}", t("common.flip_direction", direction=t(what)), amber) for arrow, what in dirs]
-            else:
-                items = [(k(a), t("common.flip_direction", direction=t(DIRECTIONS[a])), amber) for a in DIRECTIONS]
+                items = [(f"D-pad {arrow}", t("common.flip_direction", direction=t(what)), amber, None) for arrow, what in dirs]
+            else:  # "forward" -> "f" and so on: the letter flip() takes
+                items = [(k(a), t("common.flip_direction", direction=t(DIRECTIONS[a])), amber,
+                          lambda d=a[0]: self.flip(d)) for a in DIRECTIONS]
             bat = drone.state.get("bat", 0)
             items.append(("!", t("hud.needs_50_battery") if bat > 50 else
-                          t("hud.battery_battery_too_low_to_flip", battery=f"{bat:.0f}"), red))
+                          t("hud.battery_battery_too_low_to_flip", battery=f"{bat:.0f}"), red, None))
             mode = (t("hud.mode_flip"), amber)
         elif self.mission:
             stick = t("hud.any_stick") if on_pad else t("hud.any_move_key")
-            items = [(stick, t("hud.stop_mission"), amber), (b("land"), t("common.land"), None),
-                     (emergency, t("hud.emergency_stop"), red)]
+            items = [(stick, t("hud.stop_mission"), amber, lambda: self.stop_mission(t("hud.reason_stopped_by_you"))),
+                     (b("land"), t("common.land"), None, self.land), stop, autopilot]
             mode = (t("hud.mode_mission"), amber)
         elif drone.flying or self.taking_off:
             items = []
             if self.landing or self.land_failed:
-                items.append((emergency, t("hud.emergency_stop"), red))
-            items += [(b("land"), t("common.land"), None),
-                      (speed, t("common.speed_value", speed=t(SPEED_LABELS[self.speed_idx])), None),
+                items.append(stop)
+            items += [(b("land"), t("common.land"), None, self.land),
+                      (speed, t("common.speed_value", speed=t(SPEED_LABELS[self.speed_idx])), None, self.cycle_speed),
+                      autopilot,
                       *self.camera_items(b),
-                      (b("flip"), t("hud.hold_flips"), None)]
+                      (b("flip"), t("hud.hold_flips"), None, None)]
             if self.settings["drone"]["model"] in ("edu", "tt"):
-                items.append((b("camera"), t("hud.front_camera") if self.camera_down else t("hud.down_camera"), None))
+                items.append((b("camera"), t("hud.front_camera") if self.camera_down else t("hud.down_camera"), None,
+                              self.switch_camera))
             items += help_items
             mode = ((t("hud.mode_landing"), amber) if self.landing else (t("hud.mode_taking_off"), amber) if not drone.flying
                     else (t("hud.mode_flying"), (90, 220, 120)))
         elif drone.connected:
-            items = [(b("takeoff"), t("common.take_off"), None), (b("throw"), t("common.throw_go"), None),
-                     *self.camera_items(b)] + help_items
+            items = [(b("takeoff"), t("common.take_off"), None, self.takeoff),
+                     (b("throw"), t("common.throw_go"), None, self.throw_and_go),
+                     *self.camera_items(b), autopilot] + help_items
             mode = (t("hud.mode_ready"), (120, 190, 255))
         elif drone.blocked:
             allow = (pad_label("square") if on_pad else "F") if firewall.can_allow() else None
-            items = [(allow, t("hud.allow_through_firewall"), None)] + help_items + [(k("quit"), t("common.quit"), None)]
+            items = [(allow, t("hud.allow_through_firewall"), None, self.allow_firewall)] + help_items + [quit_item]
             mode = (t("hud.mode_blocked"), red)
         else:
-            items = help_items + [(k("quit"), t("common.quit"), None)]
+            items = help_items + [quit_item]
             if self.drone_networks:
-                items.insert(0, (pad_label("square") if on_pad else "C", t("hud.connect_to_network", network=self.drone_networks[0]), None))
+                items.insert(0, (pad_label("square") if on_pad else "C",
+                                 t("hud.connect_to_network", network=self.drone_networks[0]), None, self.connect_wifi))
             mode = (t("hud.mode_offline"), (150, 150, 150))
-        return mode, [(btn, what, col) for btn, what, col in items if btn and btn != "-"]
+        return mode, [item for item in items if item[0] and item[0] != "-"]
 
     def camera_items(self, b):
         """Photo / record buttons, only while there is a picture (stop is always offered)."""
         live = self.camera_live()
-        items = [(b("photo"), t("common.photo"), None)] if live else []
+        items = [(b("photo"), t("common.photo"), None, self.photo)] if live else []
         if self.video.recording:
-            items.append((b("record"), t("common.stop_recording"), None))
+            items.append((b("record"), t("common.stop_recording"), None, self.toggle_record))
         elif live:
-            items.append((b("record"), t("common.record"), None))
+            items.append((b("record"), t("common.record"), None, self.toggle_record))
         return items
 
     def draw_hint_bar(self):
@@ -254,15 +272,48 @@ class HudDrawing:
         pygame.draw.rect(self.screen, mode_col, chip)
         self.screen.blit(img, img.get_rect(center=chip.center))
         x = chip.right + 14
-        for btn, what, col in items:
+        mouse = pygame.mouse.get_pos()
+        for btn, what, col, click in items:
             kimg = f.render(f" {btn} ", True, (15, 18, 24))
             wimg = f.render(what, True, (225, 225, 225))
             if x + kimg.get_width() + 5 + wimg.get_width() > sw - 6:
                 break  # narrow window: drop the less important ones
             chip = kimg.get_rect(midleft=(x, bar.centery)).inflate(0, 6)
+            whole = pygame.Rect(chip.left - 4, bar.top + 2, kimg.get_width() + 5 + wimg.get_width() + 8, BAR_H - 4)
+            if click and whole.collidepoint(mouse):  # it can be clicked: light it up under the pointer
+                pygame.draw.rect(self.screen, (60, 72, 96), whole, border_radius=5)
             pygame.draw.rect(self.screen, col or (200, 205, 215), chip, border_radius=4)
             self.screen.blit(kimg, kimg.get_rect(center=chip.center))
             x = self.screen.blit(wimg, wimg.get_rect(midleft=(chip.right + 5, bar.centery))).right + 16
+            if click:
+                self.hint_rects.append((whole, click))
+
+    def click_hint_bar(self, pos):
+        """A mouse click on the button guide does what that button does. True if it hit one."""
+        for rect, click in self.hint_rects:
+            if rect.collidepoint(pos):
+                click()
+                return True
+        return False
+
+    def click_emergency(self):
+        """Emergency stop from the button guide takes a second click, so a stray one can't drop the drone."""
+        now = time.monotonic()
+        if now - self.emergency_clicked < CLICK_AGAIN:
+            self.emergency_clicked = 0.0
+            return self.emergency()
+        self.emergency_clicked = now
+        self.tello.log(t("hud.click_again_to_stop_the_motors"))
+
+    def hand_cursor(self, on):
+        """The pointing hand while the mouse is over a button in the guide."""
+        if on == self.showing_hand:
+            return
+        self.showing_hand = on
+        try:
+            pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND if on else pygame.SYSTEM_CURSOR_ARROW)
+        except pygame.error:
+            pass  # no system cursors here
 
     def draw_takeoff_hint(self):
         sw, sh = self.screen.get_size()

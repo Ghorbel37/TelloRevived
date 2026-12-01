@@ -20,11 +20,11 @@ def test_edu_switches_to_the_down_camera_and_back(app):
     connect(app)
     app.fake.state.update(h=100, tof=100)
     assert wait_until(app, lambda: app.tello.flying)
-    assert ("V", "Down camera", None) in app.hint_items()[1]
+    assert ("V", "Down camera") in [item[:2] for item in app.hint_items()[1]]
     press_v(app)
     assert wait_until(app, lambda: app.camera_down)
     assert "downvision 1" in app.fake.received and messages(app)[-1] == "Camera: down"
-    assert ("V", "Front camera", None) in app.hint_items()[1]
+    assert ("V", "Front camera") in [item[:2] for item in app.hint_items()[1]]
     press_v(app)
     assert wait_until(app, lambda: not app.camera_down)
     assert "downvision 0" in app.fake.received
