@@ -6,7 +6,7 @@
 - [Video delay](#video-delay)
 - [Settings screen](#settings-screen)
 - [Throw & go](#throw--go)
-- [Missions](#missions)
+- [Autopilot](#autopilot)
 - [Landing](#landing)
 - [Battery and heat](#battery-and-heat)
 - [Gamepads](#gamepads)
@@ -17,7 +17,7 @@
 
 ## Button guide
 
-The bar at the bottom shows the buttons for what the drone is doing right now: take off on the ground; land, speed, photo, record and flips in the air; the four flip directions while the flip button is held.
+The bar at the bottom shows the buttons for what the drone is doing right now: take off on the ground; land, speed, autopilot, photo, record and flips in the air; the four flip directions while the flip button is held.
 
 It shows the gamepad's buttons after you touch the gamepad, and the keyboard's keys after you press a key:
 
@@ -25,6 +25,7 @@ It shows the gamepad's buttons after you touch the gamepad, and the keyboard's k
 
 - Photo and Record only appear while the camera is streaming.
 - While landing, or after a landing fails, the emergency stop is added to the front.
+- **Click a button in the bar** to do what it says, for example **Autopilot** or **Help**. The emergency stop needs a second click, so a stray one can't drop the drone.
 - You can turn the bar off in **Settings → HUD**.
 
 ## Controls in detail
@@ -41,6 +42,7 @@ It shows the gamepad's buttons after you touch the gamepad, and the keyboard's k
 | Flip | `Left Ctrl` + move key | L1 + D-pad |
 | **Emergency motor stop** | `Backspace` | **Select + Start** |
 | Help / settings | `H` / `O` | Start |
+| Autopilot page | `N` | R2 |
 | Front / down camera (Tello EDU, RoboMaster TT) | `V` | not set (bind it in Settings → Gamepad) |
 | Fullscreen / quit | `F11` / `Esc` | |
 
@@ -94,15 +96,15 @@ Press **G** (or bind a gamepad button in **Settings → Gamepad**) with the dron
 - **RoboMaster TT:** uses the SDK's `throwfly` command.
 - **Tello and Tello EDU:** their SDK has no throw command, so the app sends the official app's own throw & go message instead. This is **experimental**: some firmware ignores it while the app is connected, and then the app says nothing happened. Keep your fingers clear of the propellers either way.
 
-## Missions
+## Autopilot
 
-A mission is a short route the drone flies by itself. Take off, open **Settings → Missions**, and pick one. The current step shows on screen, and the button guide shows **MISSION**.
+The autopilot flies a short route by itself. Take off, press **N** (**R2** on the gamepad, or click **Autopilot** in the button guide), and pick a route. Press it again to close the page. The current step shows on screen, and the button guide shows **AUTOPILOT**.
 
-**Moving any stick stops the mission** and the drone hovers, so you're back in control straight away. Landing and the emergency stop work as usual.
+**Moving any stick stops the autopilot** and the drone hovers, so you're back in control straight away. Landing and the emergency stop work as usual.
 
 Five come ready to fly:
 
-| Mission | What the drone does | Space it needs |
+| Route | What the drone does | Space it needs |
 |---|---|---|
 | **Look around** | Turns on the spot, 360°, taking 8 photos | None: it stays where it is |
 | **360° video** | Records a video while it turns on the spot, 360° | None: it stays where it is |
@@ -112,19 +114,19 @@ Five come ready to fly:
 
 Each ends where it started, still flying, so you land it yourself. **Look around** or **360° video** is the one to try first.
 
-You can also write your own, as text files in the missions folder (**Settings → Missions → Open the missions folder**), one step per line:
+You can also write your own, as text files in the routes folder (**Autopilot → Open the routes folder**; on disk it's the `missions` folder), one step per line:
 
 ```
 speed 0.5          # metres a second for the moves after it (0.1 to 1)
 forward 1.5        # also back, left, right, up, down: metres
 turn right 90      # or turn left: degrees
 photo
-video start        # and video stop: a recording, stopped too if the mission ends early
+video start        # and video stop: a recording, stopped too if the route ends early
 wait 2             # seconds, hovering
 land
 ```
 
-Anything after `#` is ignored. Moves longer than 5 m are split, because the Tello takes 0.2 m to 5 m per command. Each step waits until the drone reports it's done. If the drone refuses one (for example, too close to the ceiling), the mission stops and says why.
+Anything after `#` is ignored. Moves longer than 5 m are split, because the Tello takes 0.2 m to 5 m per command. Each step waits until the drone reports it's done. If the drone refuses one (for example, too close to the ceiling), the autopilot stops and says why.
 
 Expect some drift: the Tello positions itself with its downward camera, so it's most accurate over a textured floor in good light, and much less over plain or shiny floors.
 

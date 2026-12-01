@@ -19,7 +19,7 @@ To install it, copy it to the phone and open it (allow installing from that app)
 ## What's different on Android
 
 - **pygame instead of pygame-ce**: python-for-android packages the original pygame. The app runs on both: the whole test suite also passes on pygame 2.6.1 with PyAV 18.1. [`android/recipes/pygame`](../android/recipes/pygame/__init__.py) raises the stock recipe from pygame 2.1.0 to 2.6.1.
-- **Files** (settings, photos, recordings, missions) go to the app's private folder.
+- **Files** (settings, photos, recordings, autopilot routes) go to the app's private folder.
 - **Desktop-only parts** switch themselves off: joining the drone's Wi-Fi from the app, the firewall button and the applications-menu entry.
 
 ## What still needs work

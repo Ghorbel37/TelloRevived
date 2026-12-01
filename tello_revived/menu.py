@@ -16,10 +16,10 @@ from tello_revived.paths import ANDROID, MEDIA_DIR
 from tello_revived.settings import DRONE_MODELS, KEY_ACTIONS, PAD_ACTIONS, help_rows, stream_settings_supported
 
 STREAM_KEYS = ("resolution", "stream_fps", "bitrate")  # SDK 3.0 only
-TABS = ["Help", "Keyboard", "Gamepad", "HUD", "Flight", "Video & Power", "Flights", "Missions", "About"]
+TABS = ["Help", "Keyboard", "Gamepad", "HUD", "Flight", "Video & Power", "Flights", "Autopilot", "About"]
 TAB_LABELS = {"Help": N_("common.help"), "Keyboard": N_("menu.keyboard"), "Gamepad": N_("menu.gamepad"), "HUD": N_("menu.hud"),
               "Flight": N_("menu.flight"), "Video & Power": N_("menu.video_power"), "Flights": N_("menu.flights"),
-              "Missions": N_("menu.missions"), "About": N_("menu.about")}  # shown
+              "Autopilot": N_("menu.missions"), "About": N_("menu.about")}  # shown
 if ANDROID:
     TABS.remove("Keyboard")  # a phone has no keyboard to bind
 
@@ -43,10 +43,10 @@ _ACTIONS = {"precision": N_("menu.hold_for_slow_fine_moves"), "takeoff": N_("men
             "speed_normal": N_("menu.switches_to_normal_speed"), "speed_fast": N_("menu.switches_to_fast_speed")}
 HINTS = {
     "keys": {**_MOVE, **_ACTIONS, "flip": N_("menu.hold_then_a_move_key_to_flip_that_way"), "help": N_("menu.shows_the_controls"),
-             "settings": N_("menu.opens_this_screen"), "fullscreen": N_("menu.fullscreen_on_off"),
+             "settings": N_("menu.opens_this_screen"), "autopilot": N_("menu.opens_the_autopilot_page"), "fullscreen": N_("menu.fullscreen_on_off"),
              "quit": N_("menu.quits_lands_first_if_flying"),
              "camera": N_("menu.tello_edu_robomaster_tt_switch_to_the")},
-    "pad": {**_ACTIONS, "flip": N_("menu.hold_then_the_d_pad_to_flip_that_way"), "menu": N_("menu.opens_help_and_settings"),
+    "pad": {**_ACTIONS, "flip": N_("menu.hold_then_the_d_pad_to_flip_that_way"), "menu": N_("menu.opens_help_and_settings"), "autopilot": N_("menu.opens_the_autopilot_page"),
             "emergency_1": N_("menu.press_both_emergency_buttons_together"), "emergency_2": N_("menu.press_both_emergency_buttons_together"),
             "camera": N_("menu.tello_edu_robomaster_tt_switch_to_the")},
     "hud": {"top_bar": N_("menu.battery_wi_fi_flight_time_temperature"), "flight_data": N_("menu.altitude_height_speed_climb_rate"),
@@ -115,7 +115,7 @@ class Menu:
             return self.about_rows()
         if name == "Flights":
             return self.flight_rows()
-        if name == "Missions":
+        if name == "Autopilot":
             return self.mission_rows()
         if name == "Keyboard":
             return [Row("key", label, "keys", a) for a, label in KEY_ACTIONS] + [reset("keys", N_("menu.reset_keyboard_to_defaults"))]
@@ -436,7 +436,9 @@ class Menu:
         rows = self.rows()
         row = rows[self.sel] if self.sel < len(rows) else None
         k = ev.key
-        if k == pygame.K_ESCAPE or ev.scancode in (keys["help"], keys["settings"]):
+        if ev.scancode == keys["autopilot"]:
+            self.app.toggle_autopilot()
+        elif k == pygame.K_ESCAPE or ev.scancode in (keys["help"], keys["settings"]):
             self.close()
         elif k == pygame.K_TAB:
             self.switch_tab(-1 if ev.mod & pygame.KMOD_SHIFT else 1)
@@ -471,7 +473,9 @@ class Menu:
             return
         rows = self.rows()
         row = rows[self.sel] if self.sel < len(rows) else None
-        if b in ("circle",) or b == self.settings["pad"]["menu"]:
+        if b == self.settings["pad"]["autopilot"] and b not in ("up", "down", "left", "right", "cross"):
+            self.app.toggle_autopilot()
+        elif b in ("circle",) or b == self.settings["pad"]["menu"]:
             self.close()
         elif b in ("l1", "r1"):
             self.switch_tab(-1 if b == "l1" else 1)

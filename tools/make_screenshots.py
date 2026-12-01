@@ -97,7 +97,7 @@ def keyboard():
     app.last_input = "keys"
 shot("flight_keyboard", keyboard)
 app.last_input = "pad"
-for tab in ("Help", "Keyboard", "Gamepad", "Flight", "Video & Power") + (("HUD", "Missions", "About") if language != "en" else ()):
+for tab in ("Help", "Keyboard", "Gamepad", "Flight", "Video & Power") + (("HUD", "Autopilot", "About") if language != "en" else ()):
     app.menu.open(tab)
     if tab == "Keyboard":
         app.menu.sel = 10
