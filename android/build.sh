@@ -30,7 +30,7 @@ mkdir -p "$APP/assets"
 rm -rf "$APP/tello_revived" "$APP/recipes"
 cp -r /src/tello_revived "$APP/"
 find "$APP/tello_revived" -name __pycache__ -prune -exec rm -rf {} +
-cp /src/assets/icon.png /src/assets/logo.png "$APP/assets/"
+cp /src/assets/icon.png /src/assets/logo.png /src/assets/presplash.png "$APP/assets/"
 cp -r /src/android/recipes /src/android/main.py "$APP/"
 sed "s/^version = .*/version = $version/" /src/android/buildozer.spec > "$APP/buildozer.spec"
 

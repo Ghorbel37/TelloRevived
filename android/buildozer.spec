@@ -15,6 +15,10 @@ requirements = python3,pygame,av
 orientation = landscape
 fullscreen = 1
 icon.filename = %(source.dir)s/assets/icon.png
+# loading screen: the logo on the app's dark background (assets/make_logo.py draws it), in place of
+# python-for-android's default image with its "Loading..." text
+presplash.filename = %(source.dir)s/assets/presplash.png
+android.presplash_color = #0A0E18
 
 # UDP to the drone needs INTERNET; the Wi-Fi ones are for checking which network the phone is on
 android.permissions = INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE

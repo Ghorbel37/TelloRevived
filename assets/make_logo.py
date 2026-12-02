@@ -1,4 +1,5 @@
-"""Draw the Tello Revived logo (assets/logo.png), window icon (icon.png) and app icons (icon.ico, icon.icns).
+"""Draw the Tello Revived logo (assets/logo.png), window icon (icon.png) and app icons (icon.ico, icon.icns)
+and Android loading screen (presplash.png).
 
     uv run python assets/make_logo.py
 """
@@ -96,6 +97,18 @@ def write_icns(big, path):
     path.write_bytes(b"icns" + struct.pack(">I", 8 + len(body)) + body)
 
 
+def write_presplash(big, path, size=1536, logo=512):
+    """Android loading screen: the logo in the middle of a square in the screen's background colour.
+
+    Android scales the square to the screen's height, so the logo fills about a third of it, and
+    android.presplash_color (buildozer.spec) fills the rest of the screen with the same colour.
+    """
+    surf = pygame.Surface((size, size))
+    surf.fill(BG_BOTTOM)
+    surf.blit(pygame.transform.smoothscale(big, (logo, logo)), ((size - logo) // 2, (size - logo) // 2))
+    pygame.image.save(surf, str(path))
+
+
 def main():
     pygame.init()
     big = draw()
@@ -103,7 +116,8 @@ def main():
     pygame.image.save(pygame.transform.smoothscale(big, (64, 64)), str(HERE / "icon.png"))
     write_ico(big, HERE / "icon.ico")  # used by the Windows build
     write_icns(big, HERE / "icon.icns")  # used by the macOS build
-    print("wrote logo.png, icon.png, icon.ico and icon.icns")
+    write_presplash(big, HERE / "presplash.png")  # used by the Android build
+    print("wrote logo.png, icon.png, icon.ico, icon.icns and presplash.png")
 
 
 if __name__ == "__main__":
