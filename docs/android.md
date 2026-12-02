@@ -14,6 +14,8 @@ On Linux or macOS, run the `docker run` line from the top of [`android/build.sh`
 
 It runs Kivy's Buildozer image, which downloads the Android SDK and NDK and compiles everything for ARM. The first build takes about an hour and a few GB. Later builds reuse the two Docker volumes (`tello-buildozer`, `tello-android`) and take a few minutes. The APK lands in `dist/` as `TelloRevived-v<version>-android-arm64-debug.apk`.
 
+GitHub builds it too, with the desktop apps (a release tag, or "Run workflow" on the Actions page): the APK is a download on that run's page, not part of the release. It is signed with the same debug key as the computer builds (the `ANDROID_DEBUG_KEYSTORE` secret: the base64 of `debug.keystore` from the `tello-buildozer` volume's `dot-android` folder), so either one installs over the other.
+
 To install it, copy it to the phone and open it (allow installing from that app), or with a USB cable and `adb install`.
 
 ## What's different on Android

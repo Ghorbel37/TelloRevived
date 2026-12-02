@@ -31,6 +31,9 @@ android.archs = arm64-v8a
 android.accept_sdk_license = True
 
 p4a.branch = develop
+# pinned, so a change in python-for-android can't break the build (also on GitHub, with the
+# buildozer image in .github/workflows/build.yml)
+p4a.commit = 1c9a4b4f817847bd8505d972d1a0e6f965929a88
 p4a.bootstrap = sdl2
 # pygame 2.6.1 instead of the stock recipe's 2.1.0, which predates the Python it builds
 p4a.local_recipes = ./recipes
