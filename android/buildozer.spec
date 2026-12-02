@@ -7,18 +7,21 @@ package.name = tellorevived
 package.domain = io.github.ghorbel37
 source.dir = .
 source.include_exts = py,png,json,txt
-source.exclude_dirs = bin,.buildozer,recipes
+source.exclude_dirs = bin,.buildozer,recipes,res
 # filled in by build.sh from tello_revived/__init__.py
 version = 0
 
 requirements = python3,pygame,av
 orientation = landscape
 fullscreen = 1
-icon.filename = %(source.dir)s/assets/icon.png
+# the icon for Android 7; Android 8+ uses the layered icon in res/ (mipmap-anydpi-v26/icon.xml)
+icon.filename = %(source.dir)s/assets/logo.png
 # loading screen: the logo on the app's dark background (assets/make_logo.py draws it), in place of
 # python-for-android's default image with its "Loading..." text
 presplash.filename = %(source.dir)s/assets/presplash.png
 android.presplash_color = #0A0E18
+# copied into the APK's Android resources: the layered app icon
+android.add_resources = res
 
 # UDP to the drone needs INTERNET; the Wi-Fi ones are for checking which network the phone is on
 android.permissions = INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE
