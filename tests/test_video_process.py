@@ -2,6 +2,7 @@
 
 import os
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -15,6 +16,20 @@ from tello_revived.video_process import ProcessVideo
 pytestmark = pytest.mark.skipif(not hasattr(os, "fork") or sys.platform == "darwin",
                                 reason="needs os.fork (macOS: fork and its GUI libraries don't mix)")
 CLIP = Path(__file__).resolve().parent.parent / "assets" / "selftest.h264"
+
+# The tests below run in a Python of their own (test_in_a_fresh_process). Forked from the test run,
+# the decoder process inherits the other tests' leftover threads' video objects; its fork clears them,
+# and freeing a picture converter whose worker threads only existed in the parent hangs for good
+# (seen on Linux: no frames). On a phone the decoder process is forked before any other video.
+ALONE = "TELLO_VIDEO_PROCESS_ALONE"
+alone = pytest.mark.skipif(not os.environ.get(ALONE), reason="runs in test_in_a_fresh_process")
+
+
+@pytest.mark.skipif(bool(os.environ.get(ALONE)), reason="this is the fresh process")
+def test_in_a_fresh_process():
+    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", __file__],
+                         env={**os.environ, ALONE: "1"}, capture_output=True, text=True, timeout=180)
+    assert run.returncode == 0, run.stdout + run.stderr
 
 
 @pytest.fixture
@@ -52,6 +67,7 @@ def wait_for(condition, timeout=15):
     return False
 
 
+@alone
 def test_frames_come_from_the_child_process(streaming):
     assert wait_for(lambda: streaming.frame_id >= 5), "no frames from the decoder process"
     assert streaming.child and streaming.child != os.getpid()
@@ -61,6 +77,7 @@ def test_frames_come_from_the_child_process(streaming):
     assert wait_for(lambda: streaming.frame[0] == (80, 60))
 
 
+@alone
 def test_photo_and_recording_through_the_child(streaming, tmp_path):
     assert wait_for(lambda: streaming.frame_id >= 1)
     size, pitch, data = streaming.snapshot()
