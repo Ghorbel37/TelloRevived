@@ -1,6 +1,6 @@
 # Android (experimental)
 
-The Android version is the same Python app, packaged with [python-for-android](https://github.com/kivy/python-for-android) (the tool behind Kivy's Buildozer). It has recipes for everything the app uses: Python, pygame, PyAV and FFmpeg (with Android's hardware video decoder). It isn't released yet: this page is about building and testing it.
+The Android version is the same Python app, packaged with [python-for-android](https://github.com/kivy/python-for-android) (the tool behind Kivy's Buildozer). It has recipes for everything the app uses: Python, pygame, PyAV and FFmpeg (with Android's hardware video decoder). The APK is in each [release](https://github.com/Ghorbel37/TelloRevived/releases/latest) since v0.12. This page is about building and testing it.
 
 ## Building the APK
 
@@ -14,7 +14,7 @@ On Linux or macOS, run the `docker run` line from the top of [`android/build.sh`
 
 It runs Kivy's Buildozer image, which downloads the Android SDK and NDK and compiles everything for ARM. The first build takes about an hour and a few GB. Later builds reuse the two Docker volumes (`tello-buildozer`, `tello-android`) and take a few minutes. The APK lands in `dist/` as `TelloRevived-v<version>-android-arm64-debug.apk`.
 
-GitHub builds it too, with the desktop apps (a release tag, or "Run workflow" on the Actions page): the APK is a download on that run's page, not part of the release. It is signed with the same debug key as the computer builds (the `ANDROID_DEBUG_KEYSTORE` secret: the base64 of `debug.keystore` from the `tello-buildozer` volume's `dot-android` folder), so either one installs over the other.
+GitHub builds it too, with the desktop apps (a release tag, or "Run workflow" on the Actions page): the APK is a download on that run's page, and for a tag it is attached to the release. It is signed with the same debug key as the computer builds (the `ANDROID_DEBUG_KEYSTORE` secret: the base64 of `debug.keystore` from the `tello-buildozer` volume's `dot-android` folder), so either one installs over the other.
 
 To install it, copy it to the phone and open it (allow installing from that app), or with a USB cable and `adb install`.
 

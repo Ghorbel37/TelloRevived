@@ -22,6 +22,7 @@ A Tello app for PC: fly a Ryze/DJI Tello drone from Windows, macOS or Linux with
    - **Windows:** `…-windows-x64-portable.exe`
    - **macOS:** `…-macos-arm64-portable.dmg` (Apple silicon) or `…-macos-x64-portable.dmg` (Intel)
    - **Linux:** `…-linux-x64-portable`
+   - **Android (experimental):** `…-android-arm64-debug.apk`, see [Android](docs/android.md)
 2. Turn on the Tello and connect your computer's Wi-Fi to `TELLO-XXXXXX`, or press **Connect** in the app once it finds the network.
 3. Start the app. It shows which button takes off.
 
@@ -29,6 +30,7 @@ Nothing needs installing. A few notes the first time:
 - **Windows:** when the firewall asks, allow the app on **Public** networks. If it's blocked, the app shows what to allow.
 - **macOS:** open the disk image and drag **Tello Revived.app** anywhere. It isn't signed, so right-click it and choose **Open** the first time.
 - **Linux:** make the file executable first (`chmod +x TelloRevived-*-portable`).
+- **Android:** open the APK on the phone and allow installing from that app. Turn mobile data off while flying, or the phone may not talk to the drone.
 
 ## Features
 
