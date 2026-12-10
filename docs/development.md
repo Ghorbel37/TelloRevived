@@ -2,11 +2,17 @@
 
 | File | What it does |
 |---|---|
-| `tello_revived/app.py` | The app: input, camera actions and the main loop |
+| `tello_revived/app.py` | The app: the window, shared state, settings changes and the main loop |
+| `tello_revived/controls.py` | What each key and gamepad button does, and turning the sticks into `rc` commands |
+| `tello_revived/camera.py` | Photos, recordings, the photos and videos folder, the EDU / TT downward camera |
+| `tello_revived/connection.py` | Finding and joining the drone's Wi-Fi (and rejoining it mid-flight), the firewall prompt |
+| `tello_revived/updates.py` | Checking GitHub for a newer release, and the first-run question about it |
 | `tello_revived/flight.py` | Take off, throw & go, landing and the landing watch, flips, emergency stop, auto-land |
 | `tello_revived/missions.py` | The autopilot's routes (missions in the code): reading the text files, and flying them step by step |
 | `tello_revived/hud.py` | Everything drawn during flight: video, flight data, button guide, warnings |
-| `tello_revived/menu.py` | Help and settings screen |
+| `tello_revived/menu.py` | Help and settings screen: opening, editing settings, keyboard / gamepad / mouse input |
+| `tello_revived/menu_pages.py` | The rows on each of its pages, and the one-line hint for each setting |
+| `tello_revived/menu_drawing.py` | Drawing it: tabs, rows, the button guide and flight graphs |
 | `tello_revived/drone.py` | The link to the drone: commands, replies, telemetry and keep-alive |
 | `tello_revived/video.py` | Receiving, decoding and recording the video |
 | `tello_revived/video_process.py` | Android: the same, in a child process, so drawing can't hold the video up |
@@ -23,7 +29,7 @@
 | `tools/build_ffmpeg.sh` | Builds the minimal FFmpeg ([ffmpeg.md](ffmpeg.md)) |
 | `.github/workflows/build.yml` | Builds, tests and releases all versions on GitHub |
 
-`App` combines `FlightActions` (flight.py) and `HudDrawing` (hud.py), so those two files read the app's state directly.
+`App` is put together from parts, one file each: `Controls` (controls.py), `FlightActions` (flight.py), `MissionActions` (missions.py), `CameraActions` (camera.py), `ConnectionHelp` (connection.py), `UpdateChecks` (updates.py) and `HudDrawing` (hud.py). They all read and change the app's state directly, which `App.__init__` sets up. `Menu` is built the same way from `MenuPages` (menu_pages.py) and `MenuDrawing` (menu_drawing.py).
 
 ## The drone link
 
