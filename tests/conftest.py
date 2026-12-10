@@ -15,7 +15,7 @@ os.environ["SDL_AUDIODRIVER"] = "dummy"
 import pygame  # noqa: E402
 import pytest  # noqa: E402
 
-from tello_revived import app as app_module, drone, i18n, missions, settings, updates, video, wifi  # noqa: E402
+from tello_revived import app as app_module, camera, connection, drone, i18n, missions, settings, updates, video, wifi  # noqa: E402
 
 CLIP = Path(__file__).resolve().parent.parent / "assets" / "selftest.h264"  # 5 frames, 160x120
 
@@ -137,14 +137,14 @@ def pygame_started():
 def app(tmp_path, monkeypatch):
     """An App talking to a FakeDrone (app.fake), with its own config.json and media folder."""
     monkeypatch.setattr(settings.Settings.__init__, "__defaults__", (tmp_path / "config.json",))
-    monkeypatch.setattr(app_module, "MEDIA_DIR", tmp_path / "media")
+    monkeypatch.setattr(camera, "MEDIA_DIR", tmp_path / "media")
     monkeypatch.setattr(missions, "MISSIONS_DIR", tmp_path / "missions")
     # never look at or change this computer's real Wi-Fi; tests that need networks replace these
     monkeypatch.setattr(wifi, "available", lambda: True)  # even where nmcli etc. aren't installed (CI)
     monkeypatch.setattr(wifi, "current_network", lambda: None)
     monkeypatch.setattr(wifi, "drone_networks", lambda: [])
     monkeypatch.setattr(wifi, "connect", lambda ssid: "tests don't connect")
-    monkeypatch.setattr(app_module, "WIFI_SCAN_EVERY", 0.2)
+    monkeypatch.setattr(connection, "WIFI_SCAN_EVERY", 0.2)
     monkeypatch.setattr(updates, "latest_release", lambda: None)  # no calls to GitHub from the tests
     monkeypatch.setattr(i18n, "system_language", lambda: "en")  # the tests read the English text
     for attempt in range(5):  # a free port can be taken by something else before the app binds it
