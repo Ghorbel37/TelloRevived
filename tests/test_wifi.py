@@ -108,9 +108,9 @@ def test_rejoins_the_drones_wifi_after_a_drop(app, monkeypatch):
 
 
 def test_doesnt_rejoin_long_after_losing_the_drone(app, monkeypatch):
-    from tello_revived import app as app_module
+    from tello_revived import connection
 
-    monkeypatch.setattr(app_module, "REJOIN_WITHIN", 0.0)  # e.g. you moved to your own Wi-Fi after flying
+    monkeypatch.setattr(connection, "REJOIN_WITHIN", 0.0)  # e.g. you moved to your own Wi-Fi after flying
     joined = []
     drop_wifi(app, monkeypatch, joined)
     wait_until(app, lambda: False, timeout=2)
