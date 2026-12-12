@@ -15,6 +15,7 @@ A Tello app for PC: fly a Ryze/DJI Tello drone from Windows, macOS or Linux with
 - [Safety](#safety)
 - [Running from source](#running-from-source)
 - [Contributing](#contributing)
+- [License](#license)
 
 ## Quick start
 
@@ -22,7 +23,7 @@ A Tello app for PC: fly a Ryze/DJI Tello drone from Windows, macOS or Linux with
    - **Windows:** `…-windows-x64-portable.exe`
    - **macOS:** `…-macos-arm64-portable.dmg` (Apple silicon) or `…-macos-x64-portable.dmg` (Intel)
    - **Linux:** `…-linux-x64-portable`
-   - **Android (experimental):** `…-android-arm64-debug.apk`, see [Android](docs/android.md)
+   - **Android (experimental):** `…-android-arm64.apk`, see [Android](docs/android.md)
 2. Turn on the Tello and connect your computer's Wi-Fi to `TELLO-XXXXXX`, or press **Connect** in the app once it finds the network.
 3. Start the app. It shows which button takes off.
 
@@ -104,3 +105,7 @@ Bug reports, ideas and pull requests are welcome.
   - Run `uv run tello-revived --selftest` before opening it.
   - If you change what's on screen, regenerate the screenshots with `uv run python tools/make_screenshots.py`.
 - **Testing on real hardware** is especially useful, in particular on Tello EDU, RoboMaster TT, macOS and Linux.
+
+## License
+
+Tello Revived is free software under the [GNU General Public License v3.0](LICENSE). You can use, study, share and change it; if you share a changed version, share its source under the same license.

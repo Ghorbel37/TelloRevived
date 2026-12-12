@@ -128,20 +128,33 @@ jobs:
           key: buildozer-home-${{ hashFiles('.github/workflows/build.yml') }}
           restore-keys: buildozer-home-
 
-      # the debug key the computer builds use (the ANDROID_DEBUG_KEYSTORE secret, base64), so APKs
-      # from here and from a computer install over each other; without it, a new key is made
+      # The release key (the ANDROID_RELEASE_KEYSTORE secret, base64, with its passwords and alias):
+      # the APK is a release build signed with it, as IzzyOnDroid and F-Droid need. Outside the cached
+      # folder, so it never ends up in the Actions cache. Without the secret (a fork, say), a debug
+      # build with the debug key (ANDROID_DEBUG_KEYSTORE, the computer builds' key, or a new one).
       - name: Signing key
         env:
-          KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+          RELEASE_KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE }}
+          DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
         run: |
-          mkdir -p ~/buildozer-home/dot-android
-          if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > ~/buildozer-home/dot-android/debug.keystore; fi
+          mkdir -p ~/buildozer-home/dot-android "$RUNNER_TEMP/signing"
+          if [ -n "$RELEASE_KEYSTORE" ]; then
+            echo "$RELEASE_KEYSTORE" | base64 -d > "$RUNNER_TEMP/signing/release.keystore"
+            echo "P4A_RELEASE_KEYSTORE=/signing/release.keystore" >> "$GITHUB_ENV"
+          elif [ -n "$DEBUG_KEYSTORE" ]; then
+            echo "$DEBUG_KEYSTORE" | base64 -d > ~/buildozer-home/dot-android/debug.keystore
+          fi
 
       - name: Build the APK
         run: |
           docker run --rm --user root --entrypoint sh -v "$PWD:/src" -v ~/buildozer-home:/root/.buildozer \
-              -v tello-android:/work "$BUILDOZER_IMAGE" /src/android/build.sh
+              -v tello-android:/work -v "$RUNNER_TEMP/signing:/signing:ro" \
+              -e P4A_RELEASE_KEYSTORE -e P4A_RELEASE_KEYSTORE_PASSWD -e P4A_RELEASE_KEYALIAS \
+              -e P4A_RELEASE_KEYALIAS_PASSWD "$BUILDOZER_IMAGE" /src/android/build.sh
         env:
+          P4A_RELEASE_KEYSTORE_PASSWD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          P4A_RELEASE_KEYALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          P4A_RELEASE_KEYALIAS_PASSWD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
           # pinned, like p4a.commit in android/buildozer.spec, so a new release of either can't
           # break the build; raise both together after a build on a computer works with them
           BUILDOZER_IMAGE: kivy/buildozer@sha256:92860ae3822fd533b90ab11f7c2272859980d34b791b1454a09a90e9849a5c7a

@@ -3,6 +3,8 @@ name = "tello-revived"
 dynamic = ["version"]
 description = "Fly a DJI/Ryze Tello from Windows, Linux or macOS with a gamepad or keyboard."
 readme = "README.md"
+license = "GPL-3.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "Ghorbel37" }]
 keywords = ["tello", "drone", "gamepad", "pygame"]

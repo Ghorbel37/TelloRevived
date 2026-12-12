@@ -1,0 +1,22 @@
+Tello Revived flies a Ryze/DJI Tello drone from your phone, with a big live video feed, a flight HUD, photos and recordings. It's the Android version of the Tello Revived app for Windows, macOS and Linux.
+
+<b>Features</b>
+<ul>
+<li>Live video with photos and mp4 recordings</li>
+<li>Flight HUD: battery, Wi-Fi, altitude, speed, heading, horizon line and stick positions</li>
+<li>On-screen sticks and buttons, or a Bluetooth gamepad (PS4, Xbox) with every button and stick rebindable</li>
+<li>Minutes of flight left, measured from how fast the battery drops</li>
+<li>Flight logs and graphs of height, battery and speed</li>
+<li>Landing help, and auto-land at a battery level you choose</li>
+<li>Autopilot: short routes the drone flies by itself</li>
+<li>English, French, Spanish and German</li>
+</ul>
+
+<b>Before you fly</b>
+Connect the phone's Wi-Fi to the drone's TELLO-XXXXXX network. Turn mobile data off while flying, or the phone may send the drone's traffic over mobile data instead.
+
+The Android version is experimental: the screens are drawn for a computer, so text is small on a phone.
+
+No ads, no trackers, no account. The app only talks to the drone (and, on computers, checks GitHub for a new version).
+
+Tello is a trademark of Ryze Tech / DJI. This app is not affiliated with them.
