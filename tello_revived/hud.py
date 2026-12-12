@@ -374,7 +374,7 @@ class HudDrawing:
         y = sh // 2 + 30
         if self.drone_networks:
             keys = t("hud.key_or_button", key="C", button=pad_label("square")) if self.pad.name else "C"
-            label = self.font.render(f"{t("hud.connect_to_network", network=self.drone_networks[0])} ({keys})", True, (15, 18, 24))
+            label = self.font.render(f"{t('hud.connect_to_network', network=self.drone_networks[0])} ({keys})", True, (15, 18, 24))
             rect = label.get_rect(midtop=(sw // 2, y)).inflate(28, 12)
             pygame.draw.rect(self.screen, (120, 190, 255), rect, border_radius=6)
             self.screen.blit(label, label.get_rect(center=rect.center))
@@ -441,7 +441,7 @@ class HudDrawing:
         self.firewall_button = None
         if button:
             keys = t("hud.key_or_button", key="F", button=pad_label("square")) if self.pad.name else "F"
-            label = self.font.render(f"{t("hud.allow_it_now")} ({keys})", True, (15, 18, 24))
+            label = self.font.render(f"{t('hud.allow_it_now')} ({keys})", True, (15, 18, 24))
             rect = label.get_rect(midtop=(box.centerx, box.bottom - 76)).inflate(28, 12)
             pygame.draw.rect(self.screen, (120, 190, 255), rect, border_radius=6)
             self.screen.blit(label, label.get_rect(center=rect.center))
