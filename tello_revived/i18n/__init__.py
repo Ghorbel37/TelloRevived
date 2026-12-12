@@ -1,4 +1,4 @@
-"""Translations, read from one text file per language in tello_revived/locales/.
+"""Translations, read from one text file per language in tello_revived/i18n/locales/.
 
 Each file is JSON: {"_name": "Français", "hud.no_video": "PAS DE VIDÉO", ...}. The code shows text
 by its key, t("hud.no_video"); en.json has every key's English text, and another language's file

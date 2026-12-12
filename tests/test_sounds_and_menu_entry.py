@@ -3,7 +3,7 @@
 import pytest
 from conftest import connect, wait_until
 
-from tello_revived.system import desktop_entry as desktop, sounds
+from tello_revived.system import desktop_entry, sounds
 from tello_revived.i18n import t
 
 
@@ -14,19 +14,19 @@ def test_tones_are_generated_without_sound_files():
 
 
 def test_sound_system_runs_only_while_alerts_are_on(app):
-    assert app.settings["hud"]["sound_alerts"] is False and not app.sounds.on
+    assert app.settings["hud"]["sound_alerts"] is False and not app.alerts.sounds.on
     app.settings["hud"]["sound_alerts"] = True
     app.on_setting_changed("hud", "sound_alerts")
-    assert app.sounds.on and set(app.sounds.sounds) == {"warning", "alarm", "error"}
+    assert app.alerts.sounds.on and set(app.alerts.sounds.sounds) == {"warning", "alarm", "error"}
     app.settings["hud"]["sound_alerts"] = False
     app.on_setting_changed("hud", "sound_alerts")
-    assert not app.sounds.on
+    assert not app.alerts.sounds.on
 
 
 @pytest.fixture
 def heard(app, monkeypatch):
     played = []
-    monkeypatch.setattr(app.sounds, "play", played.append)
+    monkeypatch.setattr(app.alerts.sounds, "play", played.append)
     return played
 
 
@@ -46,7 +46,7 @@ def test_low_battery_and_auto_land_alerts_once_per_flight(app, heard):
 def test_refused_takeoff_and_firewall_alerts(app, heard):
     app.fake.handlers["takeoff"] = lambda fake, addr: "error"
     connect(app)
-    app.takeoff()
+    app.flight.takeoff()
     assert wait_until(app, lambda: heard == ["error"])
     app.tello.blocked = True
     assert wait_until(app, lambda: heard == ["error", "error"])  # blocked by the firewall
@@ -57,13 +57,13 @@ def test_refused_takeoff_and_firewall_alerts(app, heard):
 @pytest.fixture
 def linux_home(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
-    monkeypatch.setattr(desktop, "supported", lambda: True)
+    monkeypatch.setattr(desktop_entry, "supported", lambda: True)
     return tmp_path / "share"
 
 
 def test_menu_entry_is_one_button_that_adds_or_removes(app, linux_home):
     def button():
-        return next(r for r in app.menu.menu_entry_rows())
+        return next(r for r in app.menu.pages.menu_entry_rows())
 
     assert t(button().label) == "Add to the applications menu"
     button().fn()
@@ -81,17 +81,17 @@ def test_menu_entry_is_one_button_that_adds_or_removes(app, linux_home):
 
 
 def test_no_menu_entry_button_outside_linux(app, monkeypatch):
-    monkeypatch.setattr(desktop, "supported", lambda: False)
-    assert app.menu.menu_entry_rows() == []
+    monkeypatch.setattr(desktop_entry, "supported", lambda: False)
+    assert app.menu.pages.menu_entry_rows() == []
 
 
 def test_vibration_follows_its_own_setting(app, monkeypatch):
     felt = []
     monkeypatch.setattr(app.pad, "rumble", felt.append)
-    app.alert("error")
+    app.alerts.play("error")
     assert felt == []  # off by default
     app.settings["hud"]["vibration_alerts"] = True
-    app.alert("alarm")
+    app.alerts.play("alarm")
     assert felt == ["alarm"]
 
 

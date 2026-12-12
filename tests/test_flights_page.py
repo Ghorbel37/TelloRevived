@@ -5,7 +5,7 @@ import math
 
 import pygame
 
-from tello_revived.telemetry import flight_history as flights
+from tello_revived.telemetry import flight_history
 from tello_revived.telemetry.flight_log import COLUMNS
 from tello_revived.i18n import t
 
@@ -29,7 +29,7 @@ def write_log(folder, name, minutes, bat_start, bat_end, top_cm=200):
 
 
 def test_reads_a_flight_log(tmp_path):
-    f = flights.read_flight(write_log(tmp_path, "20261102_101500", 3, 90, 70))
+    f = flight_history.read_flight(write_log(tmp_path, "20261102_101500", 3, 90, 70))
     assert f.started.hour == 10 and round(f.duration) == 180
     assert f.battery_start == 90 and f.battery_end == 70 and f.battery_used == 20
     assert 190 < f.max_height <= 210
@@ -41,9 +41,9 @@ def test_battery_trend_compares_recent_flights_with_earlier_ones(tmp_path):
         write_log(tmp_path, f"202610{day:02d}_120000", 4, 95, 75)
     for day in range(6, 11):  # five recent ones: 7% a minute
         write_log(tmp_path, f"202610{day:02d}_120000", 4, 95, 67)
-    found = flights.Flights().list(tmp_path)
+    found = flight_history.Flights().list(tmp_path)
     assert found[0].started.day == 10  # newest first
-    recent, earlier = flights.battery_trend(found)
+    recent, earlier = flight_history.battery_trend(found)
     assert round(recent) == 7 and round(earlier) == 5
 
 
@@ -71,7 +71,7 @@ def test_flights_page_lists_flights_and_opens_a_graph(app, tmp_path):
     first = next(r for r in rows if r.kind == "button")
     first.fn()
     assert app.menu.graph.started.day == 2
-    app.draw_hud(app.draw_video())  # draws the three charts without errors
+    app.hud.draw()  # draws the three charts without errors
     app.menu.handle_key(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, scancode=0, mod=0, unicode=""))
     assert app.menu.graph is None and app.menu.is_open  # Esc goes back to the list first
     first.fn()
@@ -113,7 +113,7 @@ def test_deleting_from_the_graph_with_the_gamepad(app, tmp_path):
     app.menu.open("Flights")
     next(r for r in app.menu.rows() if getattr(r, "flight", None)).fn()
     app.menu.handle_pad("square")
-    assert app.menu.footer() == "Press Square again to delete this flight log"
+    assert app.menu.view.footer() == "Press Square again to delete this flight log"
     app.menu.handle_pad("square")
     assert not log.exists() and app.menu.graph is None
     assert t(app.menu.rows()[0].label) == "No flight logs yet."

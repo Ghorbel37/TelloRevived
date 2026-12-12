@@ -1,16 +1,15 @@
 """Receiving, decoding and recording the drone's H.264 video stream."""
 
-import os
 import threading
 import time
 from collections import deque
-from fractions import Fraction
-from pathlib import Path
 
 import av
 
-from tello_revived.i18n import t
 from tello_revived.config.paths import ANDROID
+from tello_revived.i18n import t
+from tello_revived.video import android
+from tello_revived.video.recording import remux_to_mp4
 
 VIDEO_URL = "udp://0.0.0.0:11111?overrun_nonfatal=1&fifo_size=5000000"
 BEHIND = 0.003  # s: a packet waiting less than this after the last one was done was already there
@@ -46,9 +45,6 @@ class CatchUp:
 
     def took(self, seconds):
         self.work = 0.9 * self.work + 0.1 * seconds
-# Android's hardware decoder through FFmpeg: off for now. On a Pixel 8 Pro the first decode call never
-# returned (no frame, no error, no MediaCodec activity in the log), so the video froze.
-HARDWARE_DECODING = False
 
 
 class Video:
@@ -71,48 +67,11 @@ class Video:
         self.running = True
         threading.Thread(target=self._loop, daemon=True).start()
 
-    @staticmethod
-    def _use_fast_cores():
-        """Phones mix slow and fast CPU cores, and this thread was landing on the slow ones (decoding and
-        converting took 40 ms a frame, more than the 33 between the drone's frames). Keep it off them."""
-        cores = {}
-        for path in Path("/sys/devices/system/cpu").glob("cpu[0-9]*/cpufreq/cpuinfo_max_freq"):
-            try:
-                cores[int(path.parent.parent.name[3:])] = int(path.read_text())
-            except (OSError, ValueError):
-                pass
-        fast = {core for core, freq in cores.items() if freq > min(cores.values(), default=0)}
-        try:
-            if fast:
-                os.sched_setaffinity(0, fast)  # 0: this thread
-            print(f"video thread on cores {sorted(os.sched_getaffinity(0))} of {sorted(cores)}")
-        except (AttributeError, OSError) as e:
-            print(f"video thread: couldn't choose cores ({e})")
-
-    @staticmethod
-    def _hardware_decoder():
-        """Android: the phone's own H.264 decoder (MediaCodec, through FFmpeg), or None for software.
-        FFmpeg needs the app's Java VM for it, which PyAV doesn't hand over, so it's passed here."""
-        try:
-            import ctypes
-
-            vms, count = (ctypes.c_void_p * 1)(), ctypes.c_int()
-            ctypes.CDLL("libnativehelper.so").JNI_GetCreatedJavaVMs(vms, 1, ctypes.byref(count))
-            if not count.value:
-                raise OSError("no Java VM")
-            ctypes.CDLL("libavcodec.so").av_jni_set_java_vm(vms[0], None)
-            decoder = av.CodecContext.create("h264_mediacodec", "r")
-            print("video: hardware decoder (MediaCodec)")
-            return decoder
-        except Exception as e:
-            print(f"video: software decoder (no hardware one: {e})")
-            return None
-
     def _loop(self):
         hardware = None
         if ANDROID:
-            self._use_fast_cores()
-            hardware = self._hardware_decoder() if HARDWARE_DECODING else None
+            android.use_fast_cores()
+            hardware = android.hardware_decoder() if android.HARDWARE_DECODING else None
         while self.running:
             try:
                 container = av.open(VIDEO_URL, format="h264", timeout=(3.0, 3.0),
@@ -233,30 +192,3 @@ class Video:
     def close(self):
         self.stop_recording()
         self.running = False
-
-
-def remux_to_mp4(src, dst, fps=30):
-    """Wrap the raw Tello H.264 stream in an mp4 without re-encoding."""
-    tb = Fraction(1, fps)
-    with av.open(str(src), format="h264") as inp:
-        in_stream = inp.streams.video[0]
-        # FFmpeg finds the stream's SPS/PPS while opening it. Players need them in the mp4's header
-        # and can't play the file without them, so keep the raw .h264 instead of saving that.
-        if not in_stream.codec_context.extradata:
-            raise ValueError("no SPS/PPS found in the stream")
-        with av.open(str(dst), "w") as out:
-            # opaque: copy the codec settings as they are, so no H.264 encoder is needed (the slim
-            # FFmpeg in the Windows build only has the decoder)
-            out_stream = out.add_stream_from_template(in_stream, opaque=True)
-            n = 0
-            for packet in inp.demux(in_stream):
-                if not packet.size:
-                    continue
-                packet.stream = out_stream
-                packet.time_base = tb
-                packet.pts = packet.dts = n
-                packet.duration = 1
-                out.mux(packet)
-                n += 1
-    if not n:
-        raise ValueError("no video in recording")

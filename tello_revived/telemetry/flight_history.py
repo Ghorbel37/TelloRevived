@@ -1,4 +1,4 @@
-"""Past flights, read from the flight logs (flightlog.py): a summary of each, and battery history."""
+"""Past flights, read from the flight logs (flight_log.py): a summary of each, and battery history."""
 
 import csv
 import datetime

@@ -10,8 +10,9 @@ import time
 
 import pygame
 
-from tello_revived.ui.hud.hud import BAR_H
 from tello_revived.i18n import N_, t
+from tello_revived.ui.hud.button_guide import BAR_H
+from tello_revived.ui.theme import ACCENT, KEY, RED
 
 STICK_RADIUS = 0.16  # of the screen height: how far a finger moves for full stick
 BUTTON = 0.13  # button size, of the screen height
@@ -21,6 +22,7 @@ EMERGENCY_HOLD = 0.6  # seconds
 class TouchControls:
     def __init__(self, app):
         self.app = app
+        self.window = app.window
         self.sticks = {}  # finger_id -> ["left" | "right", (origin), (position)]
         self.pressed = {}  # finger_id -> (button name, when)
         self.used = False  # set by the first touch: draws the controls from then on
@@ -30,12 +32,12 @@ class TouchControls:
     def buttons(self):
         """{name: (rect, label)} for the current state."""
         app = self.app
-        sw, sh = app.screen.get_size()
+        sw, sh = self.window.screen.get_size()
         size = int(sh * BUTTON)
         gap = size // 5
-        flying = app.tello.flying or app.taking_off
+        flying = app.tello.flying or app.flight.taking_off
         right = [("takeoff", N_("common.land") if flying else N_("common.take_off"))]
-        if app.camera_live() or app.video.recording:
+        if app.camera.live() or app.video.recording:
             right += [("photo", N_("common.photo")),
                       ("record", N_("common.stop_recording") if app.video.recording else N_("common.record"))]
         right.append(("speed", N_("touch.speed")))
@@ -54,10 +56,10 @@ class TouchControls:
         """A FINGERDOWN / FINGERMOTION / FINGERUP event."""
         app = self.app
         self.used = True
-        sw, sh = app.screen.get_size()
+        sw, sh = self.window.screen.get_size()
         pos = (ev.x * sw, ev.y * sh)
         if ev.type == pygame.FINGERDOWN:
-            if app.menu.is_open or app.update_question_open():
+            if app.menu.is_open or app.updates.question_open():
                 return  # those are tapped (as mouse clicks)
             for name, (rect, _) in self.buttons().items():
                 if rect.collidepoint(pos):
@@ -76,17 +78,17 @@ class TouchControls:
     def press(self, name):
         app = self.app
         if name == "takeoff":
-            app.land() if app.tello.flying or app.taking_off else app.takeoff()
+            app.flight.land() if app.tello.flying or app.flight.taking_off else app.flight.takeoff()
         elif name == "photo":
-            app.photo()
+            app.camera.photo()
         elif name == "record":
-            app.toggle_record()
+            app.camera.toggle_record()
         elif name == "speed":
-            app.cycle_speed()
+            app.controls.cycle_speed()
         elif name == "menu":
-            app.toggle_help()
+            app.menu.toggle_help()
         elif name == "emergency":
-            app.emergency()
+            app.flight.emergency()
 
     def update(self):
         """Once a frame: fire emergency once it has been held long enough."""
@@ -97,7 +99,7 @@ class TouchControls:
 
     def axes(self):
         """lx, ly, rx, ry in -1..1 (y down = +), like Gamepad.axes()."""
-        radius = self.app.screen.get_height() * STICK_RADIUS
+        radius = self.window.screen.get_height() * STICK_RADIUS
         values = {"left": (0.0, 0.0), "right": (0.0, 0.0)}
         for side, origin, pos in self.sticks.values():
             dx, dy = (pos[0] - origin[0]) / radius, (pos[1] - origin[1]) / radius
@@ -110,7 +112,7 @@ class TouchControls:
     # ---- drawing -----------------------------------------------------------
 
     def draw(self):
-        app, screen = self.app, self.app.screen
+        window, screen = self.window, self.window.screen
         radius = int(screen.get_height() * STICK_RADIUS)
         for side, origin, pos in self.sticks.values():
             pygame.draw.circle(screen, (120, 120, 120), origin, radius, 2)
@@ -118,22 +120,22 @@ class TouchControls:
             length = math.hypot(dx, dy)
             if length > radius:
                 pos = (origin[0] + dx / length * radius, origin[1] + dy / length * radius)
-            pygame.draw.circle(screen, (120, 190, 255), pos, radius // 3)
+            pygame.draw.circle(screen, ACCENT, pos, radius // 3)
         held = {name: since for name, since in self.pressed.values()}
         for name, (rect, label) in self.buttons().items():
             emergency = name == "emergency"
-            app.panel(rect, 150)
-            colour = (240, 70, 60) if emergency else (200, 205, 215)
+            window.panel(rect, 150)
+            colour = RED if emergency else KEY
             pygame.draw.rect(screen, colour, rect, 2, border_radius=10)
             if emergency and "emergency" in held:  # fills up while held
                 part = min(1.0, (time.monotonic() - held["emergency"]) / EMERGENCY_HOLD)
                 fill = rect.inflate(-6, -6)
                 fill.height = int(fill.height * part)
                 fill.bottom = rect.bottom - 3
-                pygame.draw.rect(screen, (240, 70, 60), fill, border_radius=8)
+                pygame.draw.rect(screen, RED, fill, border_radius=8)
             text = t(label)
-            font = app.font_small if app.font_small.size(text)[0] < rect.width - 6 else app.font_tiny
-            app.text(text, rect.center, colour, font, "center")
+            font = window.font_small if window.font_small.size(text)[0] < rect.width - 6 else window.font_tiny
+            window.text(text, rect.center, colour, font, "center")
         if "emergency" in self.buttons():
             rect = self.buttons()["emergency"][0]
-            app.text(t("touch.hold"), (rect.centerx, rect.bottom + 2), (240, 70, 60), app.font_tiny, "midtop")
+            window.text(t("touch.hold"), (rect.centerx, rect.bottom + 2), RED, window.font_tiny, "midtop")

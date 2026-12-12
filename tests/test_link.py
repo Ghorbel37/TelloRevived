@@ -22,7 +22,7 @@ def test_blocked_telemetry_is_reported_once_then_clears(app):
     app.fake.telemetry = False  # like a firewall: replies get through, telemetry doesn't
     assert wait_until(app, lambda: app.tello.blocked, timeout=10)
     assert "BLOCKED BY FIREWALL" in screen_text(app)
-    assert app.hint_items()[0][0] == "BLOCKED"
+    assert app.hud.guide.items()[0][0] == "BLOCKED"
     wait_until(app, lambda: False, timeout=4)  # no reconnect loop meanwhile
     assert messages(app).count("Tello connected") == 1
     assert sum("telemetry is blocked" in m for m in messages(app)) == 1

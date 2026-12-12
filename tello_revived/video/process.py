@@ -12,7 +12,7 @@ text lines go both ways through pipes:
     app -> child   size W H | rec PATH | stop | photo | quit
     child -> app   f SLOT W H PITCH RECEIVED FPS NATIVE_W NATIVE_H | p W H PITCH | s (recording closed)
 
-If the child can't start, or stops, the app decodes in its own process instead (video.Video).
+If the child can't start, or stops, the app decodes in its own process instead (stream.Video).
 """
 
 import mmap
@@ -25,7 +25,7 @@ from collections import deque
 
 import av
 
-from tello_revived.video import stream as video
+from tello_revived.video import android, stream
 from tello_revived.video.stream import CatchUp, Video, clock, frame_rate
 
 SLOT = 1280 * 960 * 3  # bytes: room for one RGB frame (the Tello sends 960x720)
@@ -171,8 +171,8 @@ class ProcessVideo(Video):
 
 def _child(memory, cmds, msgs):
     """The decoder process: receive, decode, convert, and put frames in shared memory."""
-    Video._use_fast_cores()
-    state ={"size": None, "rec": None, "last": None, "quit": False}
+    android.use_fast_cores()
+    state = {"size": None, "rec": None, "last": None, "quit": False}
     send = lambda line: os.write(msgs, (line + "\n").encode())
     pending = [b""]
 
@@ -211,20 +211,20 @@ def _child(memory, cmds, msgs):
         if not commands():
             return
         try:
-            container = av.open(video.VIDEO_URL, format="h264", timeout=(3.0, 3.0),
+            container = av.open(stream.VIDEO_URL, format="h264", timeout=(3.0, 3.0),
                                 options={"fflags": "nobuffer", "flags": "low_delay"})
         except Exception:
             time.sleep(0.2)
             continue  # nothing arriving yet
         try:
-            stream = container.streams.video[0]
-            stream.codec_context.thread_count = 1
+            video = container.streams.video[0]
+            video.codec_context.thread_count = 1
             frame_times = deque(maxlen=30)
             fps = 0.0
             catch_up = CatchUp()
             done = shown = clock()
             stats = {"frames": 0, "skipped": 0, "decode": 0.0, "convert": 0.0, "since": done}
-            for packet in container.demux(stream):
+            for packet in container.demux(video):
                 received = clock()
                 if not commands():
                     return

@@ -2,16 +2,16 @@
 
 import pygame
 
-from tello_revived.i18n import t
-from tello_revived.ui.menu.drawing import MenuDrawing
-from tello_revived.ui.menu.pages import TAB_LABELS, TABS, MenuPages
 from tello_revived.config.paths import ANDROID
+from tello_revived.i18n import t
+from tello_revived.system import desktop_entry
+from tello_revived.telemetry.flight_history import Flights
+from tello_revived.ui.menu.pages import TAB_LABELS, TABS, MenuPages
+from tello_revived.ui.menu.view import MenuView
 
-__all__ = ["TABS", "Menu"]
 
-
-class Menu(MenuPages, MenuDrawing):
-    """The help and settings window over the flight screen. Pages are in menu_pages.py, drawing in menu_drawing.py."""
+class Menu:
+    """The help and settings window over the flight screen. Its rows are in pages.py, drawing in view.py."""
 
     def __init__(self, app):
         self.app = app
@@ -23,23 +23,28 @@ class Menu(MenuPages, MenuDrawing):
         self.capture = None  # ("key" | "pad", action) while waiting for a new binding
         self.graph = None  # the Flight shown as a graph on the Flights page
         self.pending_delete = None  # a flight log waiting for the second Del / Square
-        self._missions = (0.0, [])  # (when read, mission_list())
         self.device = "mouse" if ANDROID else "keyboard"  # on a phone, taps come as mouse clicks
-        self.box = None  # where the window was drawn: a click outside it closes it
-        self.close_rect = None  # its X button
-        self.tab_rects = []
-        self.row_rects = []
+        self.flights = Flights()  # past flights, for the Flights page
+        self.pages = MenuPages(self)
+        self.view = MenuView(self)
 
-    # ---- flights and missions -------------------------------------------------
+    def rows(self):
+        """The rows of the page that's showing."""
+        return self.pages.rows()
+
+    def draw(self):
+        self.view.draw()
+
+    # ---- what the rows' buttons do --------------------------------------------
 
     def run_mission(self, path):
-        self.app.start_mission(path)
-        if self.app.mission:
+        self.app.missions.start(path)
+        if self.app.missions.current:
             self.close()  # watch it fly
 
     def run_preset(self, number):
-        self.app.start_preset(number)
-        if self.app.mission:
+        self.app.missions.start_preset(number)
+        if self.app.missions.current:
             self.close()
 
     def show_graph(self, flight):
@@ -62,10 +67,20 @@ class Menu(MenuPages, MenuDrawing):
             flight.path.unlink()
         except OSError as e:
             return self.app.tello.log(t("menu.couldnt_delete_file_error", file=flight.path.name, error=e.strerror or e))
-        self.app.flights.cache.pop(flight.path, None)
+        self.flights.cache.pop(flight.path, None)
         self.graph = None
         self.app.tello.log(t("menu.deleted_file", file=flight.path.name))
         self._fix_selection(-1)
+
+    def toggle_menu_entry(self):
+        """Linux: add Tello Revived to the applications menu, or remove it if it's there."""
+        if desktop_entry.installed():
+            desktop_entry.remove()
+            self.app.tello.log(t("app.removed_from_the_applications_menu"))
+        elif problem := desktop_entry.add():
+            self.app.tello.log(t("app.couldnt_add_to_the_applications_menu", problem=problem))
+        else:
+            self.app.tello.log(t("app.added_to_the_applications_menu"))
 
     # ---- open / close --------------------------------------------------------
 
@@ -86,6 +101,21 @@ class Menu(MenuPages, MenuDrawing):
             self.close()
         else:
             self.open(tab)
+
+    def toggle_help(self):
+        self.toggle("Help")
+
+    def toggle_settings(self):
+        self.toggle("Keyboard")
+
+    def toggle_missions(self):
+        """The Autopilot page (ready-made and your own routes): opens it, or closes it if it's showing."""
+        if self.is_open and self.tab == TABS.index("Autopilot") and not self.graph:
+            self.close()
+        elif self.is_open:
+            self.switch_tab(TABS.index("Autopilot") - self.tab)
+        else:
+            self.open("Autopilot")
 
     # ---- editing -------------------------------------------------------------
 
@@ -159,7 +189,7 @@ class Menu(MenuPages, MenuDrawing):
         row = rows[self.sel] if self.sel < len(rows) else None
         k = ev.key
         if ev.scancode == keys["autopilot"]:
-            self.app.toggle_autopilot()
+            self.toggle_missions()
         elif k == pygame.K_ESCAPE or ev.scancode in (keys["help"], keys["settings"]):
             self.close()
         elif k == pygame.K_TAB:
@@ -196,7 +226,7 @@ class Menu(MenuPages, MenuDrawing):
         rows = self.rows()
         row = rows[self.sel] if self.sel < len(rows) else None
         if b == self.settings["pad"]["autopilot"] and b not in ("up", "down", "left", "right", "cross"):
-            self.app.toggle_autopilot()
+            self.toggle_missions()
         elif b in ("circle",) or b == self.settings["pad"]["menu"]:
             self.close()
         elif b in ("l1", "r1"):
@@ -218,17 +248,18 @@ class Menu(MenuPages, MenuDrawing):
         if ev.type != pygame.MOUSEBUTTONDOWN or ev.button not in (1, 3):
             return
         self.capture = None
-        if self.box and not self.box.collidepoint(ev.pos) or self.close_rect and self.close_rect.collidepoint(ev.pos):
+        view = self.view
+        if view.box and not view.box.collidepoint(ev.pos) or view.close_rect and view.close_rect.collidepoint(ev.pos):
             return self.close()  # clicked (or tapped) outside the window, or its X
-        if self.graph and not any(r.collidepoint(ev.pos) for r in self.tab_rects):
+        if self.graph and not any(r.collidepoint(ev.pos) for r in view.tab_rects):
             self.graph = None  # a click goes back to the list
             return
-        for i, rect in enumerate(self.tab_rects):
+        for i, rect in enumerate(view.tab_rects):
             if rect.collidepoint(ev.pos):
                 self.switch_tab(i - self.tab)
                 return
         rows = self.rows()
-        for rect, i, value_rect in self.row_rects:
+        for rect, i, value_rect in view.row_rects:
             if rect.collidepoint(ev.pos) and rows[i].selectable:
                 self.sel = i
                 back = ev.button == 3 or (value_rect and ev.pos[0] < value_rect.centerx
@@ -256,6 +287,3 @@ class Menu(MenuPages, MenuDrawing):
             return
         while not rows[self.sel].selectable:
             self.sel = (self.sel + (1 if delta >= 0 else -1)) % len(rows)
-
-    # ---- drawing -------------------------------------------------------------
-

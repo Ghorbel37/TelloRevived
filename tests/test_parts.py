@@ -10,7 +10,7 @@ from tello_revived.input import labels
 from tello_revived.system import firewall
 from tello_revived.input.gamepad import Gamepad, shape
 from tello_revived.config.settings import DEFAULTS, Settings
-from tello_revived.video.stream import remux_to_mp4
+from tello_revived.video.recording import remux_to_mp4
 
 CLIP = Path(__file__).resolve().parent.parent / "assets" / "selftest.h264"
 

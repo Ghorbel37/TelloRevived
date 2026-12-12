@@ -6,20 +6,32 @@ from pathlib import Path
 
 import pygame
 
-from tello_revived.system import folder_picker
-from tello_revived.ui.hud.hud import rgb_surface
-from tello_revived.i18n import t
 from tello_revived.config.paths import MEDIA_DIR
+from tello_revived.i18n import t
+from tello_revived.system import folder_picker
+from tello_revived.video.frames import rgb_surface
 
 
-class CameraActions:
-    """Part of App: taking photos and videos, and where they are saved."""
+class Camera:
+    """Taking photos and videos, and where they are saved."""
 
-    def camera_live(self):
+    def __init__(self, app):
+        self.app = app
+        self.settings = app.settings
+        self.tello = app.tello
+        self.video = app.video
+        self.down = False  # EDU / RoboMaster TT: streaming the downward camera
+
+    def update(self):
+        """Once a frame: a recording ends with the stream, e.g. landed with video set to "only while flying"."""
+        if self.video.recording and not self.tello.want_video():
+            self.toggle_record()
+
+    def live(self):
         """True while the stream is wanted and frames are actually arriving."""
         return self.tello.want_video() and self.video.frame_age() < 1.5
 
-    def camera_off_reason(self):
+    def off_reason(self):
         mode = self.settings["power"]["video"]
         if mode == "off":
             return t("app.camera_is_off_settings_video_power")
@@ -28,8 +40,8 @@ class CameraActions:
         return t("app.no_video_from_the_drone")
 
     def photo(self):
-        if not self.camera_live():
-            return self.tello.log(t("app.no_photo_reason", reason=self.camera_off_reason()))
+        if not self.live():
+            return self.tello.log(t("app.no_photo_reason", reason=self.off_reason()))
         folder = self.media_dir()
         path = folder / f"photo_{stamp()}.png"
         n = 2
@@ -44,25 +56,25 @@ class CameraActions:
         if self.video.recording:
             self.video.stop_recording()
             self.tello.log(t("app.recording_stopped_saving"))
-        elif not self.camera_live():
-            self.tello.log(t("app.not_recording_reason", reason=self.camera_off_reason()))
+        elif not self.live():
+            self.tello.log(t("app.not_recording_reason", reason=self.off_reason()))
         else:
             self.video.start_recording(self.media_dir() / f"video_{stamp()}.h264")
             self.tello.log(t("app.recording"))
 
-    def switch_camera(self):
+    def switch(self):
         """Tello EDU / RoboMaster TT: switch the video between the front and the downward camera."""
         if self.settings["drone"]["model"] not in ("edu", "tt"):
             return self.tello.log(t("app.only_the_tello_edu_and_robomaster_tt"))
         if not self.tello.connected:
             return self.tello.log(t("common.not_connected"))
-        threading.Thread(target=self._switch_camera, args=(not self.camera_down,), daemon=True).start()
+        threading.Thread(target=self._switch, args=(not self.down,), daemon=True).start()
 
-    def _switch_camera(self, down):
+    def _switch(self, down):
         # "downvision" isn't in the official SDK guides, but the EDU (recent firmware) and the TT accept it
         reply = self.tello.query(f"downvision {int(down)}", 2.0)
         if reply == "ok":
-            self.camera_down = down
+            self.down = down
             self.tello.log(t("app.camera_down") if down else t("app.camera_front"))
         else:
             self.tello.log(t("app.the_drone_didnt_switch_cameras_reply_its", reply=reply or t("common.no_reply")))
@@ -76,8 +88,7 @@ class CameraActions:
         """Ask for a new photos and videos folder with the system's folder dialog."""
         if not folder_picker.available():
             return self.tello.log(t("app.no_folder_dialog_on_this_system_set"))
-        if self.fullscreen:
-            self.toggle_fullscreen()  # the dialog would open behind a fullscreen window
+        self.app.leave_fullscreen()  # the dialog would open behind a fullscreen window
         # in a thread, so the drone keeps getting stick commands while the dialog is open
         threading.Thread(target=self._pick_media_dir, daemon=True).start()
 

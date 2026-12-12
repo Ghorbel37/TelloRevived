@@ -1,6 +1,6 @@
 # Translations
 
-Tello Revived's text comes from one file per language in [`tello_revived/locales/`](../tello_revived/locales). Every text has a short key, like `hud.no_video`, and each language file gives that key's text in its language. `en.json` has them all in English.
+Tello Revived's text comes from one file per language in [`tello_revived/i18n/locales/`](../tello_revived/i18n/locales). Every text has a short key, like `hud.no_video`, and each language file gives that key's text in its language. `en.json` has them all in English.
 
 ## Choosing the language
 
@@ -30,7 +30,7 @@ Button and key names (Triangle, L1, Space...) and the drone's own replies aren't
 
 ## Adding a language
 
-1. Copy `tello_revived/locales/en.json` to `tello_revived/locales/<code>.json` (for example `nl.json`).
+1. Copy `tello_revived/i18n/locales/en.json` to `tello_revived/i18n/locales/<code>.json` (for example `nl.json`).
 2. Change `_name`, then translate every text. Leave the keys as they are.
 3. Check it:
 
@@ -54,7 +54,7 @@ Edit the text in the language's file. `uv run python tools/check_translations.py
 
 ## For developers
 
-User-facing text in the code goes through `t()` from `tello_revived/i18n.py`, with its key:
+User-facing text in the code goes through `t()` from `tello_revived/i18n/__init__.py`, with its key:
 
 ```python
 from tello_revived.i18n import N_, t

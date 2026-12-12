@@ -1,1 +1,1 @@
-../../docs/translations.md
+../../../docs/translations.md

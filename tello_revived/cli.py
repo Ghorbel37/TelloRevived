@@ -1,7 +1,7 @@
 """Command line entry point.
 
     uv run tello-revived              start the app (or: run.bat / ./run.sh)
-    uv run tello-revived --joytest    show raw gamepad axis/button numbers (for RAW_MAP in gamepad.py)
+    uv run tello-revived --joytest    show raw gamepad axis/button numbers (for RAW_MAP in input/gamepad.py)
 
 Connect the computer's Wi-Fi to the TELLO-XXXXXX network first. In the app press H (or Start) for
 the controls and O for settings; everything is saved in config.json.
@@ -16,14 +16,14 @@ import pygame
 from pygame._sdl2 import controller as sdl_controller
 
 from tello_revived import VERSION
-from tello_revived.drone import link as drone
-from tello_revived.input import labels
 from tello_revived.app import App
-from tello_revived.i18n import t
-from tello_revived.ui.hud.hud import MONO
-from tello_revived.input.labels import key_label
 from tello_revived.config.paths import ICON_PATH, resource_dir
-from tello_revived.video.stream import remux_to_mp4
+from tello_revived.drone import link
+from tello_revived.i18n import t
+from tello_revived.input import labels
+from tello_revived.input.labels import key_label
+from tello_revived.ui.theme import MONO
+from tello_revived.video.recording import remux_to_mp4
 
 
 def main():
@@ -45,7 +45,7 @@ def main():
         app = App()
     except OSError as e:
         pygame.display.set_caption("Tello Revived")
-        message_window([t("cli.cant_open_the_tello_ports_ports", ports=f"{drone.CMD_PORT}/{drone.STATE_PORT}"), str(e), "",
+        message_window([t("cli.cant_open_the_tello_ports_ports", ports=f"{link.CMD_PORT}/{link.STATE_PORT}"), str(e), "",
                         t("cli.tello_revived_or_another_drone_app_is"),
                         t("cli.close_it_and_start_tello_revived_again")])
         pygame.quit()
@@ -83,7 +83,7 @@ def check_video():
 
 def selftest():
     """Start the app, draw a few frames and check the video path, then exit (used by the builds)."""
-    drone.CMD_PORT = drone.STATE_PORT = 0  # any free port, so it runs next to a real session
+    link.CMD_PORT = link.STATE_PORT = 0  # any free port, so it runs next to a real session
     try:
         check_video()
         assert ICON_PATH.exists(), f"missing {ICON_PATH}"
@@ -92,8 +92,8 @@ def selftest():
             print("warning: SDL2 library not found - key names use the US layout")
         app = App()
         for _ in range(5):
-            app.read_sticks()
-            app.draw_hud(app.draw_video())
+            app.controls.read_sticks()
+            app.hud.draw()
             pygame.display.flip()
         app.shutdown()
     except Exception:  # a windowed build would show a dialog and hang CI instead
@@ -102,8 +102,6 @@ def selftest():
         return 1
     print("selftest ok")
     return 0
-
-
 
 
 def joytest():

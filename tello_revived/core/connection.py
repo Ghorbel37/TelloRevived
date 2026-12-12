@@ -3,17 +3,42 @@
 import threading
 import time
 
-from tello_revived.system import firewall, wifi
 from tello_revived.i18n import t
+from tello_revived.system import firewall, wifi
 
 REJOIN_WITHIN = 120.0  # seconds after losing the drone during which its Wi-Fi is rejoined automatically
 WIFI_SCAN_EVERY = 5.0  # seconds between looks for the drone's network, while it isn't connected
 
 
-class ConnectionHelp:
-    """Part of App: the drone's Wi-Fi (scan, join, rejoin mid-flight) and the firewall prompt."""
+class Connection:
+    """The drone's Wi-Fi (scan, join, rejoin mid-flight) and the firewall prompt."""
 
-    def start_wifi_watch(self):
+    def __init__(self, app):
+        self.app = app
+        self.settings = app.settings
+        self.tello = app.tello
+        self.drone_networks = []  # TELLO-... networks in range, while the drone isn't connected
+        self.current_wifi = None  # the network this computer is on
+        self.wifi_status = None
+        self.wifi_connecting = False
+        self.drone_wifi = None  # the network the drone answered on, to rejoin if the computer drops it
+        self.drone_seen = 0.0  # when the drone was last connected
+        self.lost_while_flying = False  # whether it was in the air the last time it answered
+        self.last_rejoin = 0.0
+        self.firewall_alerted = False
+        self.firewall_status = None  # what happened after asking to allow the app
+        self.firewall_asking = False
+
+    def update(self):
+        """Once a frame: remember when the drone was last there, and alert when a firewall blocks it."""
+        if self.tello.connected:  # for rejoining the Wi-Fi: was it in the air when it went quiet?
+            self.drone_seen, self.lost_while_flying = time.monotonic(), self.tello.flying
+        if self.tello.blocked != self.firewall_alerted:  # once each time it gets blocked
+            self.firewall_alerted = self.tello.blocked
+            if self.tello.blocked:
+                self.app.alerts.play("error")
+
+    def start(self):
         """Look for the drone's network in the background, where this system can list networks."""
         if wifi.available():
             threading.Thread(target=self._watch_wifi, daemon=True).start()
@@ -74,8 +99,7 @@ class ConnectionHelp:
             return self.tello.log(t("app.cant_change_the_firewall_from_here_see"))
         if self.firewall_asking:
             return
-        if self.fullscreen:
-            self.toggle_fullscreen()  # the prompt would open behind a fullscreen window
+        self.app.leave_fullscreen()  # the prompt would open behind a fullscreen window
         self.firewall_asking = True
         self.firewall_status = t("app.waiting_for_your_answer_to_the_admin")
         threading.Thread(target=self._allow_firewall, daemon=True).start()

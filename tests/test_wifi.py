@@ -59,17 +59,17 @@ def test_connect_button_appears_and_joins_the_network(app, monkeypatch):
     joined = []
     monkeypatch.setattr(wifi, "drone_networks", lambda: ["TELLO-5A3C21"])
     monkeypatch.setattr(wifi, "connect", lambda ssid: joined.append(ssid))
-    assert wait_until(app, lambda: app.drone_networks == ["TELLO-5A3C21"])
+    assert wait_until(app, lambda: app.connection.drone_networks == ["TELLO-5A3C21"])
     screen_text(app)
-    assert app.wifi_button is not None  # drawn, and clickable
-    assert app.hint_items()[1][0][:2] == ("C", "Connect to TELLO-5A3C21")
+    assert app.hud.notices.wifi_button is not None  # drawn, and clickable
+    assert app.hud.guide.items()[1][0][:2] == ("C", "Connect to TELLO-5A3C21")
 
-    app.on_pad_button("square")
+    app.controls.on_pad_button("square")
     assert wait_until(app, lambda: joined == ["TELLO-5A3C21"])
     assert wait_until(app, lambda: "Connected to TELLO-5A3C21" in messages(app))
     monkeypatch.setattr(wifi, "current_network", lambda: "TELLO-5A3C21")
     monkeypatch.setattr(wifi, "drone_networks", lambda: ["TELLO-5A3C21"])  # the one we're on isn't offered
-    assert wait_until(app, lambda: app.current_wifi == "TELLO-5A3C21" and not app.drone_networks)
+    assert wait_until(app, lambda: app.connection.current_wifi == "TELLO-5A3C21" and not app.connection.drone_networks)
     assert "On TELLO-5A3C21 - waiting for the drone" in screen_text(app)
 
     app.fake.telemetry = app.fake.answer = True  # the drone answers: the app connects
@@ -80,10 +80,10 @@ def test_failed_connection_is_explained(app, monkeypatch):
     app.fake.telemetry = app.fake.answer = False
     monkeypatch.setattr(wifi, "drone_networks", lambda: ["TELLO-5A3C21"])
     monkeypatch.setattr(wifi, "connect", lambda ssid: "The network is out of range")
-    assert wait_until(app, lambda: app.drone_networks)
-    app.connect_wifi()
+    assert wait_until(app, lambda: app.connection.drone_networks)
+    app.connection.connect_wifi()
     assert wait_until(app, lambda: "Couldn't connect to TELLO-5A3C21: The network is out of range"
-                      in (app.wifi_status or ""))
+                      in (app.connection.wifi_status or ""))
     assert "Couldn't connect" in screen_text(app)
 
 
@@ -91,7 +91,7 @@ def drop_wifi(app, monkeypatch, joined, flying=True):
     """On TELLO-5A3C21 (flying or not), then the computer moves to another network and the drone goes quiet."""
     monkeypatch.setattr(wifi, "current_network", lambda: "TELLO-5A3C21")
     monkeypatch.setattr(wifi, "connect", lambda ssid: joined.append(ssid))
-    assert wait_until(app, lambda: app.tello.connected and app.drone_wifi == "TELLO-5A3C21")
+    assert wait_until(app, lambda: app.tello.connected and app.connection.drone_wifi == "TELLO-5A3C21")
     if flying:
         app.fake.state.update(h=100, tof=100)
         assert wait_until(app, lambda: app.tello.flying)

@@ -3,8 +3,9 @@
 import threading
 import time
 
-from tello_revived.drone.link import THROW_AND_GO
+from tello_revived.drone.protocol import THROW_AND_GO
 from tello_revived.i18n import N_, t
+from tello_revived.telemetry.battery import FlightTime
 
 LOW_BAT_TAKEOFF = 10  # the Tello refuses to take off at or below about this battery level
 HOT_TEMP = 85  # degrees C: shown in red, and a warning before takeoff (Tellos often fly hotter, so no block)
@@ -14,8 +15,29 @@ THROW_WINDOW = 5.0  # seconds the drone waits to be thrown
 DIRECTIONS = {"forward": N_("common.forward"), "back": N_("common.back"), "left": N_("common.left"), "right": N_("common.right")}  # shown
 
 
-class FlightActions:
-    """Part of App: the commands that make the drone take off, land and flip."""
+class Flight:
+    """The commands that make the drone take off, land and flip, and what they are waiting for."""
+
+    def __init__(self, app):
+        self.app = app
+        self.settings = app.settings
+        self.tello = app.tello
+        self.taking_off = False  # takeoff sent, no answer yet
+        self.takeoff_until = 0.0
+        self.throw_until = 0.0  # waiting to be thrown until then
+        self.flip_until = 0.0
+        self.landing = False
+        self.land_kick = 0.0
+        self.land_fails = 0
+        self.land_failed = False
+        self.auto_landed = False
+        self.low_battery_warned = False
+        self.time_left = FlightTime()
+
+    def update(self):
+        """Once a frame: the battery alerts and the flight time estimate."""
+        self.check_battery()
+        self.time_left.update(self.tello.flying, self.tello.state.get("bat"), time.monotonic())
 
     def takeoff(self):
         if not self.tello.connected:
@@ -43,7 +65,7 @@ class FlightActions:
             reason = (t("flight.no_reply_from_the_drone") if not reply else
                       t("flight.the_drone_said_reply_with_no_reason_put", reply=reply))
         self.tello.log(t("flight.take_off_refused_reason", reason=reason))
-        self.alert("error")
+        self.app.alerts.play("error")
 
     def throw_and_go(self):
         """Start the motors and fly once the drone is thrown. The RoboMaster TT has "throwfly" in its SDK;
@@ -68,7 +90,7 @@ class FlightActions:
             reply = self.tello.query("throwfly", 2.0)
             if reply != "ok":
                 self.throw_until = 0.0
-                self.alert("error")
+                self.app.alerts.play("error")
                 return self.tello.log(t("flight.throw_go_refused_reply", reply=reply or t("common.no_reply")))
         else:
             self.tello.send(THROW_AND_GO)
@@ -101,7 +123,7 @@ class FlightActions:
         return None
 
     def land(self):
-        self.stop_mission(t("flight.reason_landing"))
+        self.app.missions.stop(t("flight.reason_landing"))
         self.tello.log(t("flight.landing"))
         self.tello.send("land")
         if not self.tello.flying:
@@ -129,7 +151,7 @@ class FlightActions:
             if self.land_fails >= fl["land_attempts"]:
                 self.land_failed = True
                 self.tello.log(t("flight.landing_failed_count_times", count=self.land_fails))
-                self.alert("alarm")
+                self.app.alerts.play("alarm")
                 break
             if fl["retry_landing"]:
                 self.tello.log(t("flight.landing_stalled_retrying_attempt", attempt=self.land_fails + 1,
@@ -166,7 +188,7 @@ class FlightActions:
         return "cancelled"
 
     def emergency(self):
-        self.stop_mission(t("flight.reason_emergency_stop"))
+        self.app.missions.stop(t("flight.reason_emergency_stop"))
         for _ in range(3):
             self.tello.send("emergency")
         self.landing = self.land_failed = False
@@ -191,12 +213,12 @@ class FlightActions:
         if reply != "ok":
             self.tello.log(t("flight.drone_refused_the_flip_direction_reply", direction=t(name),
                              reply=reply or t("common.no_reply"), battery=f"{self.tello.state.get('bat', 0):.0f}"))
-            self.alert("error")
+            self.app.alerts.play("error")
 
-    def flight_minutes_left(self):
+    def minutes_left(self):
         """Estimated minutes until auto-land (or the drone's own landing at about 10%), or None."""
         reserve = self.settings["power"]["auto_land_battery"] or LOW_BAT_TAKEOFF
-        return self.flight_time.minutes_left(reserve)
+        return self.time_left.minutes_left(reserve)
 
     def check_battery(self):
         """Once per flight: a low-battery alert, and auto-land at the configured level."""
@@ -207,9 +229,9 @@ class FlightActions:
         bat = self.tello.state.get("bat", 100)
         if not self.low_battery_warned and bat <= self.settings["power"]["low_battery_warning"]:
             self.low_battery_warned = True
-            self.alert("warning")
+            self.app.alerts.play("warning")
         if limit and not self.auto_landed and bat <= limit:
             self.auto_landed = True
             self.tello.log(t("flight.battery_battery_auto_landing", battery=f"{bat:.0f}"))
-            self.alert("alarm")
+            self.app.alerts.play("alarm")
             self.land()
