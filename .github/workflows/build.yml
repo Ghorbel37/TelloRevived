@@ -111,6 +111,7 @@ jobs:
   # an hour. The Android SDK and NDK and Gradle's downloads are cached, so they aren't downloaded
   # each time.
   android:
+    name: build (android)  # like the desktop builds, which get their system in brackets
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
