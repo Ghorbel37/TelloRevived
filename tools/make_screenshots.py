@@ -14,15 +14,18 @@ import numpy as np
 import pygame
 from pygame._sdl2 import controller as sdl_controller
 
-from tello_revived import drone, i18n, missions, settings
+from tello_revived import i18n
+from tello_revived.config import settings
+from tello_revived.core import mission_files
+from tello_revived.drone import link
 from tello_revived.app import App
 
 ROOT = Path(__file__).resolve().parent.parent
 language, out = (sys.argv[1], Path(sys.argv[2])) if len(sys.argv) > 2 else ("en", ROOT / "docs" / "screenshots")
 out.mkdir(parents=True, exist_ok=True)
 settings.Settings.__init__.__defaults__ = (Path(tempfile.mkdtemp()) / "config.json",)  # leave yours alone
-missions.MISSIONS_DIR = Path(tempfile.mkdtemp()) / "missions"
-drone.CMD_PORT, drone.STATE_PORT = 18889, 18890  # don't clash with a running app
+mission_files.MISSIONS_DIR = Path(tempfile.mkdtemp()) / "missions"
+link.CMD_PORT, link.STATE_PORT = 18889, 18890  # don't clash with a running app
 
 
 def landscape(w=960, h=720):
@@ -50,9 +53,9 @@ def landscape(w=960, h=720):
 
 pygame.init(); sdl_controller.init()
 app = App()
-app.ask_about_updates = False  # the first-run question would cover every picture
+app.updates.ask = False  # the first-run question would cover every picture
 i18n.set_language(language)  # the README's screenshots are in English
-app.media_dir = lambda: Path("media")  # don't show this computer's folders
+app.camera.media_dir = lambda: Path("media")  # don't show this computer's folders
 frame = landscape()
 app.video.frame = ((960, 720), 960 * 3, frame.tobytes()); app.video.frame_id = 1
 app.video.frame_received = time.monotonic() - 0.04  # shown as "app delay 40 ms"
@@ -69,11 +72,11 @@ def shot(name, setup=lambda: None, sticks=(0.0, 0.55, 0.0, 0.2)):
     app.tello.state_time = time.monotonic() + 1000
     app.video.frame_time = time.monotonic() + 1000
     setup()
-    st = app.tello.state  # in the air when the motors run (drone.Tello.flying)
+    st = app.tello.state  # in the air when the motors run (Tello.flying)
     app.tello.motors_seen = time.monotonic() + 1000 if st.get("h", 0) > 0 or st.get("tof", 0) > 40 else 0.0
-    app.sticks = sticks  # what the stick boxes show
-    app.draw_hud(app.draw_video())
-    pygame.image.save(app.screen, str(out / f"{name}.png"))
+    app.controls.sticks = sticks  # what the stick boxes show
+    app.hud.draw()
+    pygame.image.save(app.window.screen, str(out / f"{name}.png"))
 
 
 app.tello.log_lines.clear()
@@ -94,9 +97,9 @@ app.pad.held.discard("l1")
 
 
 def keyboard():
-    app.last_input = "keys"
+    app.controls.last_input = "keys"
 shot("flight_keyboard", keyboard)
-app.last_input = "pad"
+app.controls.last_input = "pad"
 for tab in ("Help", "Keyboard", "Gamepad", "Flight", "Video & Power") + (("HUD", "Autopilot", "About") if language != "en" else ()):
     app.menu.open(tab)
     if tab == "Keyboard":
@@ -108,9 +111,9 @@ app.menu.close()
 
 
 def failed():
-    app.land_failed, app.land_fails = True, 3
+    app.flight.land_failed, app.flight.land_fails = True, 3
     app.tello.state["h"] = 120
 shot("landing_failed", failed)
-app.land_failed = False
+app.flight.land_failed = False
 print(sorted(p.name for p in out.iterdir()))
 app.video.close(); app.tello.close()

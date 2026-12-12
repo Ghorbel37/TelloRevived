@@ -4,7 +4,7 @@ import threading
 
 from conftest import connect, messages, run, screen_text, wait_until
 
-from tello_revived import flight
+from tello_revived.core import flight
 
 
 def climbs(height_after=3.0, reply_after=4.0):
@@ -42,14 +42,14 @@ def test_hot_drone_only_gets_a_warning(app):
 def test_takeoff_shows_taking_off_then_flying_even_while_height_reads_0(app):
     app.fake.handlers["takeoff"] = climbs(height_after=8.0)
     connect(app)
-    app.on_pad_button("triangle")
+    app.controls.on_pad_button("triangle")
     assert "Taking off..." in screen_text(app)
-    assert app.hint_items()[0][0] == "TAKING OFF"
+    assert app.hud.guide.items()[0][0] == "TAKING OFF"
     assert wait_until(app, lambda: app.tello.flying, timeout=6)  # from the distance sensor, before h moves
     assert app.tello.state["h"] == 0
     run(app, 2)
     assert "to take off" not in screen_text(app)
-    assert app.hint_items()[0][0] == "FLYING"
+    assert app.hud.guide.items()[0][0] == "FLYING"
 
 
 def test_low_battery_blocks_the_takeoff_hint_and_explains_a_refusal(app):
@@ -58,15 +58,15 @@ def test_low_battery_blocks_the_takeoff_hint_and_explains_a_refusal(app):
     connect(app)
     assert wait_until(app, lambda: app.tello.state.get("bat") == 7)  # telemetry sent before it said 80
     assert "Can't take off" in screen_text(app)
-    app.takeoff()
+    app.flight.takeoff()
     assert wait_until(app, lambda: any("Take off refused: battery 7%" in m for m in messages(app)))
 
 
 def test_flip_pauses_stick_commands_until_the_drone_answers(app):
     app.fake.handlers["flip"] = lambda fake, addr: fake.reply_later(addr, "ok", 4.0)  # long, for slow machines
     fly(app)
-    app.flip("f")
-    app.flip("b")  # ignored: one at a time
+    app.flight.flip("f")
+    app.flight.flip("b")  # ignored: one at a time
     run(app, 1.0)
     flips = [c for c in app.fake.received if c.startswith("flip")]
     assert flips == ["flip f"]
@@ -79,11 +79,11 @@ def test_flip_pauses_stick_commands_until_the_drone_answers(app):
 def test_refused_flip_and_low_battery_flip_are_explained(app):
     app.fake.handlers["flip"] = lambda fake, addr: "error"
     fly(app)
-    app.flip("l")
+    app.flight.flip("l")
     assert wait_until(app, lambda: any("refused the flip left: error" in m for m in messages(app)))
     app.fake.state["bat"] = 45
     assert wait_until(app, lambda: app.tello.state.get("bat") == 45)
-    app.flip("r")
+    app.flight.flip("r")
     assert "No flip: battery 45%" in messages(app)[-1]
     assert "flip r" not in app.fake.received
 
@@ -91,17 +91,17 @@ def test_refused_flip_and_low_battery_flip_are_explained(app):
 def test_landing_is_watched_until_touchdown(app):
     app.fake.handlers["land"] = lands(after=1.0)
     fly(app)
-    app.land()
+    app.flight.land()
     assert wait_until(app, lambda: "Landed" in messages(app))
-    assert not app.land_failed
+    assert not app.flight.land_failed
 
 
 def test_landing_that_never_happens_shows_the_warning(app, monkeypatch):
     monkeypatch.setattr(flight, "LAND_STALL", 1.0)
     app.settings["flight"]["land_attempts"] = 1
     fly(app)  # the fake answers "ok" to land but stays in the air
-    app.land()
-    assert wait_until(app, lambda: app.land_failed)
+    app.flight.land()
+    assert wait_until(app, lambda: app.flight.land_failed)
     assert "LANDING FAILED" in screen_text(app)
 
 
@@ -112,9 +112,9 @@ def test_each_flight_is_logged_to_a_csv(app, tmp_path):
     app.fake.handlers["takeoff"] = climbs(height_after=1.0, reply_after=1.5)
     app.fake.handlers["land"] = lands(after=1.0)
     connect(app)
-    app.takeoff()
+    app.flight.takeoff()
     run(app, 3)
-    app.land()
+    app.flight.land()
     assert wait_until(app, lambda: any(m.startswith("Saved flight_") for m in messages(app)), timeout=10)
     log = next((tmp_path / "media").glob("flight_*.csv"))
     rows = list(csv.DictReader(log.open(encoding="utf-8")))
@@ -152,7 +152,7 @@ def test_video_starts_with_the_takeoff_command_not_after_it(app):
     app.fake.handlers["takeoff"] = climbs(height_after=8.0, reply_after=5.0)  # answers once it hovers
     connect(app)
     assert not app.fake.streaming  # video only while flying (the default)
-    app.takeoff()
+    app.flight.takeoff()
     assert wait_until(app, lambda: app.fake.streaming, timeout=1.5)  # before the drone's answer
     assert wait_until(app, lambda: "takeoff" in app.fake.received)  # the fake records it on its own thread
     received = app.fake.received
@@ -162,7 +162,7 @@ def test_video_starts_with_the_takeoff_command_not_after_it(app):
 def test_refused_takeoff_stops_the_video_again(app):
     app.fake.handlers["takeoff"] = lambda fake, addr: "error"
     connect(app)
-    app.takeoff()
+    app.flight.takeoff()
     assert wait_until(app, lambda: any("Take off refused" in m for m in messages(app)))
     assert not app.tello.want_video()
     assert wait_until(app, lambda: not app.fake.streaming, timeout=6)

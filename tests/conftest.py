@@ -15,7 +15,12 @@ os.environ["SDL_AUDIODRIVER"] = "dummy"
 import pygame  # noqa: E402
 import pytest  # noqa: E402
 
-from tello_revived import app as app_module, camera, connection, drone, i18n, missions, settings, updates, video, wifi  # noqa: E402
+from tello_revived import app as app_module, i18n  # noqa: E402
+from tello_revived.config import settings  # noqa: E402
+from tello_revived.core import camera, connection, mission_files  # noqa: E402
+from tello_revived.drone import link  # noqa: E402
+from tello_revived.system import releases, wifi  # noqa: E402
+from tello_revived.video import stream  # noqa: E402
 
 CLIP = Path(__file__).resolve().parent.parent / "assets" / "selftest.h264"  # 5 frames, 160x120
 
@@ -138,22 +143,22 @@ def app(tmp_path, monkeypatch):
     """An App talking to a FakeDrone (app.fake), with its own config.json and media folder."""
     monkeypatch.setattr(settings.Settings.__init__, "__defaults__", (tmp_path / "config.json",))
     monkeypatch.setattr(camera, "MEDIA_DIR", tmp_path / "media")
-    monkeypatch.setattr(missions, "MISSIONS_DIR", tmp_path / "missions")
+    monkeypatch.setattr(mission_files, "MISSIONS_DIR", tmp_path / "missions")
     # never look at or change this computer's real Wi-Fi; tests that need networks replace these
     monkeypatch.setattr(wifi, "available", lambda: True)  # even where nmcli etc. aren't installed (CI)
     monkeypatch.setattr(wifi, "current_network", lambda: None)
     monkeypatch.setattr(wifi, "drone_networks", lambda: [])
     monkeypatch.setattr(wifi, "connect", lambda ssid: "tests don't connect")
     monkeypatch.setattr(connection, "WIFI_SCAN_EVERY", 0.2)
-    monkeypatch.setattr(updates, "latest_release", lambda: None)  # no calls to GitHub from the tests
+    monkeypatch.setattr(releases, "latest_release", lambda: None)  # no calls to GitHub from the tests
     monkeypatch.setattr(i18n, "system_language", lambda: "en")  # the tests read the English text
     for attempt in range(5):  # a free port can be taken by something else before the app binds it
         cmd_port, state_port, video_port = free_udp_ports(3)
         fake = FakeDrone(state_port, video_port)
-        monkeypatch.setattr(drone, "CMD_PORT", cmd_port)
-        monkeypatch.setattr(drone, "STATE_PORT", state_port)
-        monkeypatch.setattr(drone, "TELLO_ADDR", fake.addr)
-        monkeypatch.setattr(video, "VIDEO_URL", f"udp://127.0.0.1:{video_port}?overrun_nonfatal=1&fifo_size=5000000")
+        monkeypatch.setattr(link, "CMD_PORT", cmd_port)
+        monkeypatch.setattr(link, "STATE_PORT", state_port)
+        monkeypatch.setattr(link, "TELLO_ADDR", fake.addr)
+        monkeypatch.setattr(stream, "VIDEO_URL", f"udp://127.0.0.1:{video_port}?overrun_nonfatal=1&fifo_size=5000000")
         try:
             the_app = app_module.App()
             break
@@ -161,7 +166,7 @@ def app(tmp_path, monkeypatch):
             fake.close()
             if attempt == 4:
                 raise
-    the_app.ask_about_updates = False  # the first-run question has its own tests
+    the_app.updates.ask = False  # the first-run question has its own tests
     the_app.fake = fake
     yield the_app
     the_app.video.close()
@@ -191,12 +196,12 @@ def wait_until(app, condition, timeout=8.0):
 def screen_text(app):
     """Every string the HUD draws in one frame."""
     drawn = []
-    real = app.text
-    app.text = lambda s, *a, **k: (drawn.append(s), real(s, *a, **k))[1]
+    real = app.window.text
+    app.window.text = lambda s, *a, **k: (drawn.append(s), real(s, *a, **k))[1]
     try:
-        app.draw_hud(app.draw_video())
+        app.hud.draw()
     finally:
-        app.text = real
+        app.window.text = real
     return " | ".join(drawn)
 
 

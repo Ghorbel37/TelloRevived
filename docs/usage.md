@@ -156,7 +156,7 @@ All of these are on the **Video & Power** page:
 
 - Gamepads that SDL knows (PlayStation, Xbox and most others) work out of the box. A PS3 controller on Windows works through DsHidMini in SDF or XInput mode.
 - Buttons are named the way your gamepad names them: Cross, Circle, L1... on a PlayStation pad, A, B, LB... on an Xbox pad (and on most other pads, which copy its layout). **HUD → Gamepad buttons** picks one if Auto guesses wrong.
-- If the top bar shows your gamepad as `(raw)`, SDL doesn't know its layout. Run `uv run tello-revived --joytest`, then put the axis and button numbers it shows into `RAW_MAP` in `tello_revived/gamepad.py`.
+- If the top bar shows your gamepad as `(raw)`, SDL doesn't know its layout. Run `uv run tello-revived --joytest`, then put the axis and button numbers it shows into `RAW_MAP` in `tello_revived/input/gamepad.py`.
 - L2 and R2 can be bound like buttons. A firm pull counts as a press.
 
 ## Connecting to the drone's Wi-Fi

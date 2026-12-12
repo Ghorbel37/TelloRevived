@@ -1,4 +1,4 @@
-"""The decoder process used on Android (video_process.py). It needs fork: Linux only (also on CI)."""
+"""The decoder process used on Android (video/process.py). It needs fork: Linux only (also on CI)."""
 
 import os
 import socket
@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from tello_revived import video
-from tello_revived.video_process import ProcessVideo
+from tello_revived.video import stream
+from tello_revived.video.process import ProcessVideo
 
 pytestmark = pytest.mark.skipif(not hasattr(os, "fork") or sys.platform == "darwin",
                                 reason="needs os.fork (macOS: fork and its GUI libraries don't mix)")
@@ -39,7 +39,7 @@ def streaming(monkeypatch, tmp_path):
     s.bind(("127.0.0.1", 0))
     port = s.getsockname()[1]
     s.close()
-    monkeypatch.setattr(video, "VIDEO_URL", f"udp://127.0.0.1:{port}?overrun_nonfatal=1&fifo_size=5000000")
+    monkeypatch.setattr(stream, "VIDEO_URL", f"udp://127.0.0.1:{port}?overrun_nonfatal=1&fifo_size=5000000")
     sending = [True]
 
     def send():
