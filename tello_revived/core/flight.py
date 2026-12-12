@@ -3,7 +3,7 @@
 import threading
 import time
 
-from tello_revived.drone import THROW_AND_GO
+from tello_revived.drone.link import THROW_AND_GO
 from tello_revived.i18n import N_, t
 
 LOW_BAT_TAKEOFF = 10  # the Tello refuses to take off at or below about this battery level

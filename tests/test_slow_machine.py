@@ -5,7 +5,7 @@ import time
 import pytest
 
 from conftest import connect, wait_until
-from tello_revived import video
+from tello_revived.video import stream as video
 
 SLOW = 0.05  # s to decode each packet: more than the 33 ms between the drone's frames
 

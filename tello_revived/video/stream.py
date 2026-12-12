@@ -10,7 +10,7 @@ from pathlib import Path
 import av
 
 from tello_revived.i18n import t
-from tello_revived.paths import ANDROID
+from tello_revived.config.paths import ANDROID
 
 VIDEO_URL = "udp://0.0.0.0:11111?overrun_nonfatal=1&fifo_size=5000000"
 BEHIND = 0.003  # s: a packet waiting less than this after the last one was done was already there

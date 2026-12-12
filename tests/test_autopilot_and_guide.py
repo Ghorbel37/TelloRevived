@@ -3,7 +3,7 @@
 import pygame
 from conftest import connect, messages, wait_until
 
-from tello_revived.menu import TABS
+from tello_revived.ui.menu.menu import TABS
 
 
 def fly(app):

@@ -6,8 +6,8 @@ import json
 import pygame
 
 from tello_revived.i18n import N_, t
-from tello_revived.labels import key_label, pad_label
-from tello_revived.paths import CONFIG_PATH
+from tello_revived.input.labels import key_label, pad_label
+from tello_revived.config.paths import CONFIG_PATH
 
 SPEED_NAMES = ["slow", "normal", "fast"]  # in the setting names (speed_slow...)
 SPEED_LABELS = [N_("settings.slow"), N_("settings.normal"), N_("settings.fast")]  # shown

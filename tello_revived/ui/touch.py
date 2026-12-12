@@ -10,7 +10,7 @@ import time
 
 import pygame
 
-from tello_revived.hud import BAR_H
+from tello_revived.ui.hud.hud import BAR_H
 from tello_revived.i18n import N_, t
 
 STICK_RADIUS = 0.16  # of the screen height: how far a finger moves for full stick

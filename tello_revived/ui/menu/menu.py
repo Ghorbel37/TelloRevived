@@ -3,9 +3,9 @@
 import pygame
 
 from tello_revived.i18n import t
-from tello_revived.menu_drawing import MenuDrawing
-from tello_revived.menu_pages import TAB_LABELS, TABS, MenuPages
-from tello_revived.paths import ANDROID
+from tello_revived.ui.menu.drawing import MenuDrawing
+from tello_revived.ui.menu.pages import TAB_LABELS, TABS, MenuPages
+from tello_revived.config.paths import ANDROID
 
 __all__ = ["TABS", "Menu"]
 

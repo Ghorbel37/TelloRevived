@@ -16,7 +16,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tello_revived.paths import ANDROID
+from tello_revived.config.paths import ANDROID
 
 LOCALES = Path(__file__).resolve().parent / "locales"
 

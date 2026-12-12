@@ -16,19 +16,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "tello_revived"
-LOCALES = PACKAGE / "locales"
+LOCALES = PACKAGE / "i18n" / "locales"
 
 
 def source_texts():
     """{key: "file:line" where it's first used}, from every t("...") and N_("...") in the app."""
     found = {}
-    for path in sorted(PACKAGE.glob("*.py")):
+    for path in sorted(PACKAGE.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"), str(path))
         for node in ast.walk(tree):
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("t", "N_")
                     and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)
                     and node.args[0].value):
-                found.setdefault(node.args[0].value, f"{path.name}:{node.lineno}")
+                found.setdefault(node.args[0].value, f"{path.relative_to(PACKAGE).as_posix()}:{node.lineno}")
     return found
 
 

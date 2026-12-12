@@ -3,7 +3,7 @@
 import pytest
 from conftest import connect, wait_until
 
-from tello_revived import desktop, sounds
+from tello_revived.system import desktop_entry as desktop, sounds
 from tello_revived.i18n import t
 
 
@@ -97,7 +97,7 @@ def test_vibration_follows_its_own_setting(app, monkeypatch):
 
 def test_vibration_patterns_reach_the_pad():
     import time
-    from tello_revived.gamepad import Gamepad
+    from tello_revived.input.gamepad import Gamepad
 
     class Pad:
         pulses = []

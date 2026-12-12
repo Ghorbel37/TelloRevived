@@ -16,28 +16,29 @@ import time
 
 import pygame
 
-from tello_revived.battery import FlightTime
-from tello_revived.camera import CameraActions
-from tello_revived.connection import ConnectionHelp
-from tello_revived.controls import RC_HZ, Controls
-from tello_revived.drone import Tello
-from tello_revived.flightlog import FlightLog
-from tello_revived.flights import Flights
-from tello_revived.flight import FlightActions
-from tello_revived.gamepad import Gamepad
-from tello_revived.hud import MONO, UNITS, HudDrawing
+from tello_revived.telemetry.battery import FlightTime
+from tello_revived.core.camera import CameraActions
+from tello_revived.core.connection import ConnectionHelp
+from tello_revived.input.controls import RC_HZ, Controls
+from tello_revived.drone.link import Tello
+from tello_revived.telemetry.flight_log import FlightLog
+from tello_revived.telemetry.flight_history import Flights
+from tello_revived.core.flight import FlightActions
+from tello_revived.input.gamepad import Gamepad
+from tello_revived.ui.hud.hud import MONO, UNITS, HudDrawing
 from tello_revived.i18n import t
-from tello_revived.labels import set_pad_style
-from tello_revived.menu import Menu
-from tello_revived.missions import MissionActions
-from tello_revived.sounds import Sounds
-from tello_revived.touch import TouchControls
-from tello_revived import desktop, i18n
-from tello_revived.paths import ANDROID, ICON_PATH
-from tello_revived.settings import Settings
-from tello_revived.updates import UpdateChecks
-from tello_revived.video import Video
-from tello_revived.video_process import ProcessVideo
+from tello_revived.input.labels import set_pad_style
+from tello_revived.ui.menu.menu import Menu
+from tello_revived.core.missions import MissionActions
+from tello_revived.system.sounds import Sounds
+from tello_revived.ui.touch import TouchControls
+from tello_revived import i18n
+from tello_revived.system import desktop_entry as desktop
+from tello_revived.config.paths import ANDROID, ICON_PATH
+from tello_revived.config.settings import Settings
+from tello_revived.core.updates import UpdateChecks
+from tello_revived.video.stream import Video
+from tello_revived.video.process import ProcessVideo
 
 
 class App(Controls, FlightActions, MissionActions, CameraActions, ConnectionHelp, UpdateChecks, HudDrawing):

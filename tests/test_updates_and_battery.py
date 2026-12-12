@@ -3,7 +3,8 @@
 import pygame
 from conftest import connect, messages, screen_text, wait_until
 
-from tello_revived import battery, updates
+from tello_revived.core import updates
+from tello_revived.telemetry import battery
 from tello_revived.i18n import t
 
 

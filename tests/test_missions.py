@@ -3,8 +3,8 @@
 import pytest
 from conftest import connect, messages, wait_until
 
-from tello_revived import missions
-from tello_revived.drone import THROW_AND_GO
+from tello_revived.core import missions
+from tello_revived.drone.link import THROW_AND_GO
 from tello_revived.i18n import t
 
 

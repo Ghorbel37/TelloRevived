@@ -18,7 +18,7 @@ import threading
 import time
 
 from tello_revived.i18n import N_, t
-from tello_revived.paths import data_dir
+from tello_revived.config.paths import data_dir
 
 MISSIONS_DIR = data_dir() / "missions"
 # the word in a file -> how a step shows it (translated)

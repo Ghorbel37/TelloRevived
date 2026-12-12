@@ -6,7 +6,7 @@ import av
 import pygame
 import pytest
 
-from tello_revived import video
+from tello_revived.video import stream as video
 from conftest import connect, messages, screen_text, wait_until
 
 

@@ -25,8 +25,8 @@ from collections import deque
 
 import av
 
-from tello_revived import video
-from tello_revived.video import CatchUp, Video, clock, frame_rate
+from tello_revived.video import stream as video
+from tello_revived.video.stream import CatchUp, Video, clock, frame_rate
 
 SLOT = 1280 * 960 * 3  # bytes: room for one RGB frame (the Tello sends 960x720)
 CONVERT_THREADS = 4  # FFmpeg threads converting each frame to RGB

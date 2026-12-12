@@ -15,13 +15,15 @@ import av
 import pygame
 from pygame._sdl2 import controller as sdl_controller
 
-from tello_revived import VERSION, drone, labels
+from tello_revived import VERSION
+from tello_revived.drone import link as drone
+from tello_revived.input import labels
 from tello_revived.app import App
 from tello_revived.i18n import t
-from tello_revived.hud import MONO
-from tello_revived.labels import key_label
-from tello_revived.paths import ICON_PATH, resource_dir
-from tello_revived.video import remux_to_mp4
+from tello_revived.ui.hud.hud import MONO
+from tello_revived.input.labels import key_label
+from tello_revived.config.paths import ICON_PATH, resource_dir
+from tello_revived.video.stream import remux_to_mp4
 
 
 def main():

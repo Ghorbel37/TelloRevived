@@ -5,8 +5,8 @@ import math
 
 import pygame
 
-from tello_revived import flights
-from tello_revived.flightlog import COLUMNS
+from tello_revived.telemetry import flight_history as flights
+from tello_revived.telemetry.flight_log import COLUMNS
 from tello_revived.i18n import t
 
 

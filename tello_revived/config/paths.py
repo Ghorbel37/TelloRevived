@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import Path
 
-SOURCE_DIR = Path(__file__).resolve().parent.parent  # the repository, when running from source
+SOURCE_DIR = Path(__file__).resolve().parents[2]  # the repository, when running from source
 ANDROID = "ANDROID_PRIVATE" in os.environ  # set by python-for-android (android/)
 
 

@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from tello_revived import video
-from tello_revived.video_process import ProcessVideo
+from tello_revived.video import stream as video
+from tello_revived.video.process import ProcessVideo
 
 pytestmark = pytest.mark.skipif(not hasattr(os, "fork") or sys.platform == "darwin",
                                 reason="needs os.fork (macOS: fork and its GUI libraries don't mix)")

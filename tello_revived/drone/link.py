@@ -6,7 +6,7 @@ import threading
 import time
 from collections import deque
 
-from tello_revived.settings import stream_settings_supported
+from tello_revived.config.settings import stream_settings_supported
 from tello_revived.i18n import t
 
 TELLO_ADDR = ("192.168.10.1", 8889)

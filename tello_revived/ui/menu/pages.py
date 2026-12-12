@@ -7,13 +7,14 @@ import webbrowser
 import av
 import pygame
 
-from tello_revived import REPO_URL, VERSION, desktop
-from tello_revived import flights as flights_module
-from tello_revived import missions
+from tello_revived import REPO_URL, VERSION
+from tello_revived.system import desktop_entry as desktop
+from tello_revived.telemetry import flight_history as flights_module
+from tello_revived.core import missions
 from tello_revived.i18n import N_, languages, t
-from tello_revived.labels import pad_label
-from tello_revived.paths import ANDROID, MEDIA_DIR
-from tello_revived.settings import DRONE_MODELS, KEY_ACTIONS, PAD_ACTIONS, help_rows, stream_settings_supported
+from tello_revived.input.labels import pad_label
+from tello_revived.config.paths import ANDROID, MEDIA_DIR
+from tello_revived.config.settings import DRONE_MODELS, KEY_ACTIONS, PAD_ACTIONS, help_rows, stream_settings_supported
 
 STREAM_KEYS = ("resolution", "stream_fps", "bitrate")  # SDK 3.0 only
 TABS = ["Help", "Keyboard", "Gamepad", "HUD", "Flight", "Video & Power", "Flights", "Autopilot", "About"]

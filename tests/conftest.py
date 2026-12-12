@@ -15,7 +15,12 @@ os.environ["SDL_AUDIODRIVER"] = "dummy"
 import pygame  # noqa: E402
 import pytest  # noqa: E402
 
-from tello_revived import app as app_module, camera, connection, drone, i18n, missions, settings, updates, video, wifi  # noqa: E402
+from tello_revived import app as app_module, i18n
+from tello_revived.config import settings
+from tello_revived.core import camera, connection, missions, updates
+from tello_revived.drone import link as drone
+from tello_revived.system import wifi
+from tello_revived.video import stream as video  # noqa: E402
 
 CLIP = Path(__file__).resolve().parent.parent / "assets" / "selftest.h264"  # 5 frames, 160x120
 

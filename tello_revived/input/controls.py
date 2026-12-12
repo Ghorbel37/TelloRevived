@@ -4,11 +4,11 @@ import time
 
 import pygame
 
-from tello_revived.gamepad import shape
+from tello_revived.input.gamepad import shape
 from tello_revived.i18n import t
-from tello_revived.labels import key_label
-from tello_revived.menu import TABS
-from tello_revived.settings import SPEED_LABELS, SPEED_NAMES
+from tello_revived.input.labels import key_label
+from tello_revived.ui.menu.menu import TABS
+from tello_revived.config.settings import SPEED_LABELS, SPEED_NAMES
 
 RC_HZ = 20  # stick commands a second
 

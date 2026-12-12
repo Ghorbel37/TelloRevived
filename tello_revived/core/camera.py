@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pygame
 
-from tello_revived import folder_picker
-from tello_revived.hud import rgb_surface
+from tello_revived.system import folder_picker
+from tello_revived.ui.hud.hud import rgb_surface
 from tello_revived.i18n import t
-from tello_revived.paths import MEDIA_DIR
+from tello_revived.config.paths import MEDIA_DIR
 
 
 class CameraActions:

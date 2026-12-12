@@ -14,7 +14,10 @@ import numpy as np
 import pygame
 from pygame._sdl2 import controller as sdl_controller
 
-from tello_revived import drone, i18n, missions, settings
+from tello_revived import i18n
+from tello_revived.config import settings
+from tello_revived.core import missions
+from tello_revived.drone import link as drone
 from tello_revived.app import App
 
 ROOT = Path(__file__).resolve().parent.parent

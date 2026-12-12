@@ -4,7 +4,7 @@ import threading
 
 from conftest import connect, messages, run, screen_text, wait_until
 
-from tello_revived import flight
+from tello_revived.core import flight
 
 
 def climbs(height_after=3.0, reply_after=4.0):

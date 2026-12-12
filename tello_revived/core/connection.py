@@ -3,7 +3,7 @@
 import threading
 import time
 
-from tello_revived import firewall, wifi
+from tello_revived.system import firewall, wifi
 from tello_revived.i18n import t
 
 REJOIN_WITHIN = 120.0  # seconds after losing the drone during which its Wi-Fi is rejoined automatically

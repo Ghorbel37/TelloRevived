@@ -7,14 +7,15 @@ from pathlib import Path
 
 import pygame
 
-from tello_revived import battery, firewall, wifi
-from tello_revived.flight import HOT_TEMP
+from tello_revived.system import firewall, wifi
+from tello_revived.telemetry import battery
+from tello_revived.core.flight import HOT_TEMP
 from tello_revived.i18n import N_, t
-from tello_revived.labels import key_label, pad_label
-from tello_revived.flight import DIRECTIONS
-from tello_revived.paths import ANDROID
-from tello_revived.settings import SPEED_LABELS
-from tello_revived.video import clock
+from tello_revived.input.labels import key_label, pad_label
+from tello_revived.core.flight import DIRECTIONS
+from tello_revived.config.paths import ANDROID
+from tello_revived.config.settings import SPEED_LABELS
+from tello_revived.video.stream import clock
 
 MONO = "consolas,dejavusansmono,menlo,couriernew"  # first one installed wins
 BAR_H = 30  # height of the button guide at the bottom

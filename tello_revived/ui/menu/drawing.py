@@ -6,9 +6,9 @@ import pygame
 
 from tello_revived import VERSION
 from tello_revived.i18n import N_, t
-from tello_revived.labels import key_label, pad_label
-from tello_revived.menu_pages import STREAM_KEYS, TAB_LABELS, TABS
-from tello_revived.paths import ANDROID
+from tello_revived.input.labels import key_label, pad_label
+from tello_revived.ui.menu.pages import STREAM_KEYS, TAB_LABELS, TABS
+from tello_revived.config.paths import ANDROID
 
 ACCENT = (120, 190, 255)
 YELLOW = (240, 200, 60)

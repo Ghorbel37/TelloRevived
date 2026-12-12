@@ -6,10 +6,11 @@ from pathlib import Path
 import av
 import pygame
 
-from tello_revived import firewall, labels
-from tello_revived.gamepad import Gamepad, shape
-from tello_revived.settings import DEFAULTS, Settings
-from tello_revived.video import remux_to_mp4
+from tello_revived.input import labels
+from tello_revived.system import firewall
+from tello_revived.input.gamepad import Gamepad, shape
+from tello_revived.config.settings import DEFAULTS, Settings
+from tello_revived.video.stream import remux_to_mp4
 
 CLIP = Path(__file__).resolve().parent.parent / "assets" / "selftest.h264"
 
@@ -94,7 +95,7 @@ def test_button_names_follow_the_gamepad_or_the_setting():
 
 
 def test_video_skips_frames_only_when_it_cant_keep_up():
-    from tello_revived.video import CatchUp
+    from tello_revived.video.stream import CatchUp
 
     fast = CatchUp()
     for _ in range(20):

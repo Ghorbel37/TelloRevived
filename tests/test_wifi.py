@@ -2,7 +2,7 @@
 
 from conftest import messages, screen_text, wait_until
 
-from tello_revived import wifi
+from tello_revived.system import wifi
 
 WINDOWS_INTERFACES_FR = """
     Nom                   : Wi-Fi
@@ -108,7 +108,7 @@ def test_rejoins_the_drones_wifi_after_a_drop(app, monkeypatch):
 
 
 def test_doesnt_rejoin_long_after_losing_the_drone(app, monkeypatch):
-    from tello_revived import connection
+    from tello_revived.core import connection
 
     monkeypatch.setattr(connection, "REJOIN_WITHIN", 0.0)  # e.g. you moved to your own Wi-Fi after flying
     joined = []

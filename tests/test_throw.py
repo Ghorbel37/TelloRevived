@@ -2,7 +2,7 @@
 
 from conftest import connect, messages, wait_until
 
-from tello_revived.drone import THROW_AND_GO
+from tello_revived.drone.link import THROW_AND_GO
 
 
 def test_throw_and_go_sends_the_app_packet_and_notices_the_flight(app):
