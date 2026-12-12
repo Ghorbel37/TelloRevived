@@ -1,4 +1,4 @@
-First release for IzzyOnDroid and F-Droid.
+First release with a proper signing key.
 - Release build signed with a new key: if you installed an earlier APK from GitHub, uninstall it first.
 - Smaller APK, with a minimal FFmpeg.
 - Now under the GPL-3.0 license.
